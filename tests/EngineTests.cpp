@@ -1,3 +1,4 @@
+#include "cenote/CenoteEngine.h"
 #include "comal/ComalEngine.h"
 #include "milpa/MilpaEngine.h"
 #include "trompo/TrompoEngine.h"
@@ -253,6 +254,264 @@ static void milpaFollowsJumps()
         CHECK (count == 0);
 }
 
+// --- Cenote -----------------------------------------------------------------
+
+// Fully wet and undamped, to look at the network itself.
+static CenoteSettings cenoteWet (int space, float decay)
+{
+    return { .space = space, .decaySeconds = decay, .preDelaySeconds = 0, .lowDamp = 0, .highDamp = 0,
+             .lowCutHz = 10, .highCutHz = 20000, .mix = 1 };
+}
+
+static double rmsBetween (const std::vector<float>& x, double from, double to)
+{
+    double sum = 0;
+    const auto a = (std::size_t) (from * (double) x.size()), b = (std::size_t) (to * (double) x.size());
+    for (std::size_t i = a; i < b; ++i)
+        sum += (double) x[i] * x[i];
+    return std::sqrt (sum / (double) (b - a));
+}
+
+static void fillNoise (std::vector<float>& x, float level, unsigned seed)
+{
+    for (auto& v : x)
+    {
+        seed = seed * 1664525u + 1013904223u;
+        v = level * ((float) (seed >> 8) / 8388608.0f - 1.0f);
+    }
+}
+
+static void cenoteDecayMatchesTheKnob()
+{
+    for (double sr : { 44100.0, 96000.0 })
+        for (int space = 0; space < 4; ++space)
+            for (float decay : { 1.0f, 4.0f })
+            {
+                CenoteEngine e;
+                e.prepare (sr);
+                e.set (cenoteWet (space, decay));
+                std::vector<float> l ((std::size_t) (decay * sr)), r;
+                l[0] = 1.0f;
+                r = l;
+                e.process (l.data(), r.data(), (int) l.size());
+                // Mostly mids: keep the interpolation loss of the top octave out.
+                OnePole smooth;
+                smooth.prepare (sr);
+                smooth.setCutoff (2500);
+                for (auto& x : l)
+                    x = smooth.lowpass (x);
+                // Half the decay time apart should be 30 dB apart.
+                const double fall = 20.0 * std::log10 (rmsBetween (l, 0.25, 0.4) / rmsBetween (l, 0.75, 0.9));
+                CHECK (std::abs (fall - 30.0) < 4.0);
+            }
+}
+
+static void cenoteTailIsDenseAndWide()
+{
+    for (int space = 0; space < 4; ++space)
+    {
+        CenoteEngine e;
+        e.prepare (48000);
+        e.set (cenoteWet (space, 3.0f));
+        std::vector<float> l (96000), r (96000);
+        l[0] = r[0] = 1.0f; // the same on both sides
+        e.process (l.data(), r.data(), 96000);
+        // In dense noise 31.7 % of samples lie beyond one standard deviation.
+        const double level = rmsBetween (l, 0.2, 0.25);
+        int beyond = 0;
+        for (std::size_t i = 19200; i < 24000; ++i)
+            beyond += std::abs (l[i]) > level ? 1 : 0;
+        CHECK (beyond / 4800.0 > 0.28);
+        double lr = 0, ll = 0, rr = 0;
+        for (std::size_t i = 9600; i < 96000; ++i)
+        {
+            lr += (double) l[i] * r[i];
+            ll += (double) l[i] * l[i];
+            rr += (double) r[i] * r[i];
+        }
+        CHECK (std::abs (lr) / std::sqrt (ll * rr) < 0.15); // wide, yet safe in mono
+    }
+}
+
+static void cenoteFreezeHolds()
+{
+    for (int space = 0; space < 4; ++space)
+    {
+        CenoteEngine e;
+        e.prepare (48000);
+        auto s = cenoteWet (space, 2.0f);
+        s.modulation = 1;
+        s.shimmer = 1;
+        e.set (s);
+        std::vector<float> l (48000), r (48000);
+        fillNoise (l, 0.5f, 1);
+        fillNoise (r, 0.5f, 2);
+        e.process (l.data(), r.data(), 48000);
+        s.freeze = true;
+        double first = 0, last = 0;
+        for (int second = 0; second < 30; ++second)
+        {
+            // What is played now must not enter, nor the held shape change.
+            s.size = second % 2 ? 1.0f : 0.0f;
+            s.space = second % 4;
+            e.set (s);
+            std::fill (l.begin(), l.end(), 0.0f);
+            std::fill (r.begin(), r.end(), 0.0f);
+            e.process (l.data(), r.data(), 48000);
+            last = rmsBetween (l, 0, 1) + rmsBetween (r, 0, 1);
+            if (second == 1)
+                first = last;
+        }
+        CHECK (first > 0.01 && std::abs (20.0 * std::log10 (last / first)) < 1.0);
+        s.freeze = false;
+        s.shimmer = 0;
+        for (int second = 0; second < 6; ++second)
+        {
+            e.set (s);
+            std::fill (l.begin(), l.end(), 0.0f);
+            std::fill (r.begin(), r.end(), 0.0f);
+            e.process (l.data(), r.data(), 48000);
+        }
+        CHECK (peak (l) < 1.0e-3f);
+    }
+}
+
+static void cenoteStaysBoundedAndGoesQuiet()
+{
+    for (double sr : { 44100.0, 192000.0 })
+        for (int space = 0; space < 4; ++space)
+        {
+            CenoteEngine e;
+            e.prepare (sr);
+            const auto second = (std::size_t) sr;
+            std::vector<float> l (second), r (second);
+            e.set (cenoteWet (space, 2.0f));
+            e.process (l.data(), r.data(), (int) second);
+            CHECK (peak (l) == 0.0f && peak (r) == 0.0f);
+
+            CenoteSettings s { .space = space, .size = 1, .decaySeconds = 1000, .lowDamp = 0, .highDamp = 0, .modulation = 1,
+                               .shimmer = 1, .lowCutHz = NAN, .highCutHz = 1.0e9f, .mix = 1 };
+            for (int i = 0; i < 8; ++i)
+            {
+                s.size = i % 2 ? 1.0f : 0.0f;
+                s.freeze = i % 3 == 2;
+                e.set (s);
+                fillNoise (l, 1.0f, (unsigned) i);
+                r = l;
+                l[100] = NAN;
+                r[200] = INFINITY;
+                l[300] = 1.0e30f;
+                e.process (l.data(), r.data(), (int) second);
+                l[300] = 0.0f;
+                CHECK (peak (l) < 12.0f && peak (r) < 12.0f);
+            }
+            e.set (cenoteWet (space, 0.5f));
+            for (int i = 0; i < 4; ++i)
+            {
+                std::fill (l.begin(), l.end(), 0.0f);
+                std::fill (r.begin(), r.end(), 0.0f);
+                e.process (l.data(), r.data(), (int) second);
+            }
+            CHECK (peak (l) < 1.0e-4f && peak (r) < 1.0e-4f);
+        }
+}
+
+static void cenoteIgnoresBlockSize()
+{
+    for (int space = 0; space < 4; ++space)
+    {
+        const CenoteSettings s { .space = space, .modulation = 1, .shimmer = 0.5f, .ducking = 0.5f };
+        std::vector<float> input (24000);
+        fillNoise (input, 0.5f, 3);
+        std::vector<float> outputs[2];
+        for (int run = 0; run < 2; ++run)
+        {
+            CenoteEngine e;
+            e.prepare (48000);
+            auto l = input, r = input;
+            const int block = run == 0 ? 24000 : 37;
+            for (int i = 0; i < 24000; i += block)
+            {
+                e.set (s);
+                e.process (l.data() + i, r.data() + i, std::min (block, 24000 - i));
+            }
+            outputs[run] = l;
+        }
+        CHECK (outputs[0] == outputs[1]);
+    }
+}
+
+static void cenoteMovesWithoutClicks()
+{
+    // With a low tone in, any click or zipper noise shows up as highs.
+    for (int control = 0; control < 9; ++control)
+    {
+        CenoteEngine e;
+        e.prepare (48000);
+        auto s = cenoteWet (3, 2.0f);
+        std::vector<float> l (6 * 48000), r;
+        for (std::size_t i = 0; i < l.size(); ++i)
+            l[i] = 0.5f * (float) std::sin (2.0 * M_PI * 150.0 * (double) i / 48000.0);
+        r = l;
+        for (int i = 0; i + 480 <= (int) l.size(); i += 480)
+        {
+            const int step = i / 4800;
+            const float x = (float) (step * 7 % 11) / 10.0f; // jumps ten times per second
+            if (i > 96000)
+                switch (control)
+                {
+                    case 0: s.size = x; break;
+                    case 1: s.decaySeconds = 0.3f + 10.0f * x; break;
+                    case 2: s.preDelaySeconds = 0.3f * x; break;
+                    case 3: s.lowDamp = s.highDamp = x; break;
+                    case 4: s.modulation = x; break;
+                    case 5: s.space = step / 3 % 4; break;
+                    case 6: s.freeze = step / 3 % 2 == 1; break;
+                    case 7: s.width = s.mix = s.ducking = x; break;
+                    case 8: s.lowCutHz = 20.0f + 500.0f * x; s.highCutHz = 2000.0f + 15000.0f * x; break;
+                }
+            e.set (s);
+            e.process (l.data() + i, r.data() + i, 480);
+        }
+        OnePole highs[3];
+        for (auto& h : highs)
+        {
+            h.prepare (48000);
+            h.setCutoff (6000);
+        }
+        for (auto& x : l)
+            for (auto& h : highs)
+                x = h.highpass (x);
+        CHECK (peak (l, 96000) < 2.0e-3f);
+    }
+}
+
+static void cenoteDucksAndPassesDry()
+{
+    std::vector<float> input (48000);
+    fillNoise (input, 0.5f, 5);
+    const auto wetLevel = [&] (float ducking)
+    {
+        CenoteEngine e;
+        e.prepare (48000);
+        auto s = cenoteWet (2, 2.0f);
+        s.ducking = ducking;
+        e.set (s);
+        auto l = input, r = input;
+        e.process (l.data(), r.data(), 48000);
+        return rmsBetween (l, 0.5, 1);
+    };
+    const double reduction = 20.0 * std::log10 (wetLevel (0) / wetLevel (1));
+    CHECK (reduction > 15.0 && reduction < 26.0);
+
+    CenoteEngine e;
+    e.prepare (48000);
+    e.set ({ .mix = 0 });
+    auto l = input;
+    e.process (l.data(), nullptr, 48000); // mono
+    CHECK (l == input);
+}
+
 int main()
 {
     comalCleanAtZeroHeat();
@@ -267,6 +526,13 @@ int main()
     milpaIgnoresBlockSize();
     milpaClosesNotesAndStaysInScale();
     milpaFollowsJumps();
+    cenoteDecayMatchesTheKnob();
+    cenoteTailIsDenseAndWide();
+    cenoteFreezeHolds();
+    cenoteStaysBoundedAndGoesQuiet();
+    cenoteIgnoresBlockSize();
+    cenoteMovesWithoutClicks();
+    cenoteDucksAndPassesDry();
     std::printf (failures == 0 ? "All engine tests passed\n" : "%d checks failed\n", failures);
     return failures == 0 ? 0 : 1;
 }

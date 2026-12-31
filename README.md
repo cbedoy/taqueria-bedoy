@@ -7,6 +7,7 @@ A growing series of audio plugins for Logic Pro and other DAWs: effects, instrum
 | Plugin | Type | What it does |
 |---|---|---|
 | [**Comal**](plugins/comal/README.md) | Effect | Tape-style saturation and delay |
+| [**Cenote**](plugins/cenote/README.md) | Effect | Deep reverb, from a small room to a flooded cave |
 | [**Trompo**](plugins/trompo/README.md) | Instrument | Synthesizer whose oscillators orbit the note |
 | [**Milpa**](plugins/milpa/README.md) | Generator | Three Euclidean rhythms that write MIDI for other instruments |
 
@@ -36,6 +37,7 @@ The first run also downloads [JUCE](https://juce.com), so it takes longer. The p
 ## Find them in Logic Pro
 
 - **Comal:** Audio FX slot → Audio Units → Bedoy → Comal
+- **Cenote:** Audio FX slot → Audio Units → Bedoy → Cenote
 - **Trompo:** Instrument slot → AU Instruments → Bedoy → Trompo
 - **Milpa:** MIDI FX slot of a software instrument track → Audio Units → Bedoy → Milpa, then press Play
 

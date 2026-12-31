@@ -1,0 +1,140 @@
+{
+  "name": "Cenote",
+  "slug": "cenote",
+  "description": "Deep reverb, from a small room to a flooded cave",
+  "kind": "Effect",
+  "parameters": [
+    {
+      "id": "space",
+      "name": "Space",
+      "default": "Hall",
+      "choices": [
+        "Room",
+        "Plate",
+        "Hall",
+        "Cenote"
+      ]
+    },
+    {
+      "id": "size",
+      "name": "Size",
+      "default": "50 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "decay",
+      "name": "Decay",
+      "default": "2.50 s",
+      "min": "200 ms",
+      "max": "30.00 s"
+    },
+    {
+      "id": "modulation",
+      "name": "Modulation",
+      "default": "35 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "shimmer",
+      "name": "Shimmer",
+      "default": "0 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "freeze",
+      "name": "Freeze",
+      "default": "Off"
+    },
+    {
+      "id": "predelay",
+      "name": "Pre-delay",
+      "default": "20 ms",
+      "min": "1 ms",
+      "max": "500 ms"
+    },
+    {
+      "id": "sync",
+      "name": "Tempo Sync",
+      "default": "Off"
+    },
+    {
+      "id": "division",
+      "name": "Division",
+      "default": "1/16",
+      "choices": [
+        "1/64",
+        "1/32",
+        "1/16T",
+        "1/16",
+        "1/8T",
+        "1/8",
+        "1/8D",
+        "1/4"
+      ]
+    },
+    {
+      "id": "lowdamp",
+      "name": "Low Damp",
+      "default": "20 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "highdamp",
+      "name": "High Damp",
+      "default": "40 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "lowcut",
+      "name": "Low Cut",
+      "default": "80 Hz",
+      "min": "20 Hz",
+      "max": "1.0 kHz"
+    },
+    {
+      "id": "highcut",
+      "name": "High Cut",
+      "default": "12.0 kHz",
+      "min": "1.0 kHz",
+      "max": "20.0 kHz"
+    },
+    {
+      "id": "ducking",
+      "name": "Ducking",
+      "default": "0 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "width",
+      "name": "Width",
+      "default": "100 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "mix",
+      "name": "Mix",
+      "default": "30 %",
+      "min": "0 %",
+      "max": "100 %"
+    }
+  ],
+  "presets": [
+    "Default",
+    "Rehearsal Room",
+    "Punk Basement",
+    "Silver Voice",
+    "Clean Strings",
+    "Sacred Well",
+    "Post-Rock Horizon",
+    "Choir of Bats",
+    "After the Breakdown",
+    "Bottomless"
+  ]
+}
