@@ -2,6 +2,8 @@
 
 A growing series of audio plugins for Logic Pro and other DAWs: effects, instruments and generators, served hot.
 
+**[See the menu: taqueria-bedoy.vercel.app](https://taqueria-bedoy.vercel.app)**
+
 | Plugin | Type | What it does |
 |---|---|---|
 | [**Comal**](plugins/comal/README.md) | Effect | Tape-style saturation and delay |

@@ -23,4 +23,4 @@ A new plugin appears as soon as its JSON is exported. Its colors are set in `sit
 
 ## Publish it
 
-Vercel reads `vercel.json` in the root of the repository. Once the repository is connected to a Vercel project, every push to `main` publishes the site.
+The site lives at <https://taqueria-bedoy.vercel.app>. The repository is connected to the Vercel project `taqueria-bedoy`, so every push to `main` publishes it, using the settings in `vercel.json`.
