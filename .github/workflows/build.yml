@@ -1,11 +1,14 @@
-name: Build
+name: Build and release
 
 on:
   pull_request:
   workflow_dispatch:
   push:
     branches: [main]
-    tags: ["v*"]
+
+# One run at a time on main, so two pushes cannot claim the same version.
+concurrency:
+  group: build-${{ github.ref }}
 
 permissions:
   contents: read
@@ -14,13 +17,21 @@ jobs:
   mac:
     runs-on: macos-latest
     timeout-minutes: 60
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - run: command -v ninja || brew install ninja
+      - name: Plan the release
+        id: plan
+        run: |
+          version="$(scripts/release-plan.sh "$RUNNER_TEMP/notes.md")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Next release: ${version:-none, no plugin code changed}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build, test, install and validate
-        run: scripts/install.sh
-        env:
-          CMAKE_OSX_ARCHITECTURES: arm64;x86_64
+        run: scripts/install.sh "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" "-DTAQUERIA_VERSION=${{ steps.plan.outputs.version }}"
       - name: Check that the website data is current
         run: |
           scripts/export-docs.sh
@@ -29,12 +40,40 @@ jobs:
         run: |
           mkdir -p dist
           for format in AU VST3 Standalone; do
-            mkdir -p "dist/$format"
-            find build/plugins -path "*_artefacts/Release/$format/*" -prune -exec cp -R {} "dist/$format/" \;
+            mkdir "dist/$format"
+            for bundle in build/plugins/*/*_artefacts/Release/"$format"/*; do
+              cp -R "$bundle" "dist/$format/"
+              name="$(basename "$bundle")"
+              lipo "$bundle/Contents/MacOS/${name%.*}" -verify_arch arm64 x86_64
+              # JUCE leaves the standalone apps with an incomplete signature.
+              if [ "$format" = Standalone ]; then codesign --force --sign - "dist/$format/$name"; fi
+              codesign --verify --strict "dist/$format/$name"
+            done
           done
-          cp LICENSE THIRD_PARTY_NOTICES.md dist/
-          ditto -c -k dist taqueria-bedoy-macos.zip
+          cp LICENSE THIRD_PARTY_NOTICES.md docs/INSTALL.txt dist/
+          mkdir release
+          ditto -c -k dist release/taqueria-bedoy-macos.zip
+          cp "$RUNNER_TEMP/notes.md" release/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
-          name: taqueria-bedoy-macos
-          path: taqueria-bedoy-macos.zip
+          name: release
+          path: release
+
+  release:
+    needs: mac
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.mac.outputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: v${{ needs.mac.outputs.version }}
+        run: |
+          gh release create "$VERSION" taqueria-bedoy-macos.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Taquería Bedoy $VERSION" --notes-file notes.md
