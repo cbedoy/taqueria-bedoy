@@ -1,0 +1,97 @@
+{
+  "name": "Tortillera",
+  "slug": "tortillera",
+  "description": "Compressor that flattens and glues",
+  "kind": "Effect",
+  "parameters": [
+    {
+      "id": "character",
+      "name": "Character",
+      "default": "Clean",
+      "choices": [
+        "Clean",
+        "Punchy",
+        "Smooth",
+        "Smashed"
+      ]
+    },
+    {
+      "id": "threshold",
+      "name": "Threshold",
+      "default": "-18.0 dB",
+      "min": "-60.0 dB",
+      "max": "0.0 dB"
+    },
+    {
+      "id": "ratio",
+      "name": "Ratio",
+      "default": "3.0:1",
+      "min": "1.0:1",
+      "max": "20.0:1"
+    },
+    {
+      "id": "knee",
+      "name": "Knee",
+      "default": "6.0 dB",
+      "min": "0.0 dB",
+      "max": "24.0 dB"
+    },
+    {
+      "id": "attack",
+      "name": "Attack",
+      "default": "10.0 ms",
+      "min": "0.1 ms",
+      "max": "100 ms"
+    },
+    {
+      "id": "release",
+      "name": "Release",
+      "default": "150 ms",
+      "min": "20 ms",
+      "max": "2.00 s"
+    },
+    {
+      "id": "autorelease",
+      "name": "Auto Release",
+      "default": "Off"
+    },
+    {
+      "id": "lowcut",
+      "name": "Detector Low Cut",
+      "default": "20 Hz",
+      "min": "20 Hz",
+      "max": "500 Hz"
+    },
+    {
+      "id": "autogain",
+      "name": "Auto Gain",
+      "default": "On"
+    },
+    {
+      "id": "makeup",
+      "name": "Makeup",
+      "default": "0.0 dB",
+      "min": "-12.0 dB",
+      "max": "24.0 dB"
+    },
+    {
+      "id": "mix",
+      "name": "Mix",
+      "default": "100 %",
+      "min": "0 %",
+      "max": "100 %"
+    }
+  ],
+  "presets": [
+    "Default",
+    "Mix Bus Masa",
+    "Metalcore Drum Bus",
+    "Punk Rock Tostada",
+    "Crushed Drum Room",
+    "Snare Snap",
+    "Bass Burrito",
+    "Soft Vocal Tortilla",
+    "Parallel Quesadilla",
+    "Flat as a Tortilla"
+  ]
+}
