@@ -8,7 +8,7 @@
 2. **Register it** with `add_subdirectory` in the root `CMakeLists.txt`.
 3. **Test the engine** in `tests/EngineTests.cpp`. The `<Name>Check` program is created automatically: it runs every preset, saves and restores the state and opens the editor.
 4. **Install and validate** with `scripts/install.sh`. Add the plugin to the `auval` list in that script.
-5. **Update the documents**: run `scripts/export-docs.sh`, then edit the table in `README.md` and `CHANGELOG.md`.
+5. **Update the documents**: run `scripts/export-docs.sh`, then edit the table in `README.md` and the commands in `docs/INSTALL.txt`.
 
 ## Rules that protect existing projects
 

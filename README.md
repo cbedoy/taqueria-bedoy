@@ -12,6 +12,10 @@ A growing series of audio plugins for Logic Pro and other DAWs: effects, instrum
 
 Each plugin builds as an Audio Unit (AU), a VST3 and a standalone app. **Logic Pro only loads Audio Units**; the VST3 versions are for DAWs such as Ableton Live, Cubase and Reaper.
 
+## Download
+
+Get the [latest release](https://github.com/cbedoy/taqueria-bedoy/releases/latest) for macOS 12 or later and follow the `INSTALL.txt` inside. The plugins are not notarized by Apple, so macOS asks you to allow them.
+
 ## Install from source
 
 You need macOS 12 or later, Apple's Command Line Tools, CMake and Ninja:
@@ -47,7 +51,7 @@ ctest --test-dir build --output-on-failure
 
 - [Adding a plugin](docs/adding-a-plugin.md)
 - [The website and how it documents itself](docs/website.md)
-- [Changelog](CHANGELOG.md)
+- [Releases](docs/releases.md)
 
 ```
 cmake/      the function that defines a plugin

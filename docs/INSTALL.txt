@@ -1,0 +1,15 @@
+TAQUERIA BEDOY - INSTALL ON MACOS
+
+1. Quit Logic Pro or your DAW.
+2. In Finder choose Go > Go to Folder and open  ~/Library/Audio/Plug-Ins
+3. Copy the files from "AU" into "Components" (Logic Pro uses these).
+   For other DAWs, copy the files from "VST3" into "VST3".
+4. These plugins are not notarized by Apple, so macOS blocks downloaded copies.
+   If you trust this download, open Terminal and allow them:
+
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/{Comal,Trompo,Milpa}.component
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/{Comal,Trompo,Milpa}.vst3
+
+5. Open your DAW. The plugins are listed under "Bedoy".
+
+Source code: https://github.com/cbedoy/taqueria-bedoy

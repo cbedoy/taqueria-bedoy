@@ -4,10 +4,10 @@ The site documents itself: nothing about parameters or presets is written by han
 
 | On the page | Comes from |
 |---|---|
-| Parameters, ranges, defaults, presets, version | The compiled plugin (`site/data/<slug>.json`) |
+| Parameters, ranges, defaults, presets | The compiled plugin (`site/data/<slug>.json`) |
 | Screenshots | The plugin's real editor (`site/data/<slug>.png`) |
 | Introductions | `plugins/<slug>/README.md` |
-| What's new | `CHANGELOG.md` |
+| What's new, download | The latest GitHub release, read by the visitor's browser |
 
 ## Update it
 
