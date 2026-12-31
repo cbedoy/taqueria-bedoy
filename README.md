@@ -8,6 +8,7 @@ A growing series of audio plugins for Logic Pro and other DAWs: effects, instrum
 |---|---|---|
 | [**Comal**](plugins/comal/README.md) | Effect | Tape-style saturation and delay |
 | [**Trompo**](plugins/trompo/README.md) | Instrument | Synthesizer whose oscillators orbit the note |
+| [**Barbacoa**](plugins/barbacoa/README.md) | Instrument | Electric bass with built-in lines for metalcore, punk, alternative rock and more |
 | [**Milpa**](plugins/milpa/README.md) | Generator | Three Euclidean rhythms that write MIDI for other instruments |
 
 Each plugin builds as an Audio Unit (AU), a VST3 and a standalone app. **Logic Pro only loads Audio Units**; the VST3 versions are for DAWs such as Ableton Live, Cubase and Reaper.
@@ -37,6 +38,7 @@ The first run also downloads [JUCE](https://juce.com), so it takes longer. The p
 
 - **Comal:** Audio FX slot → Audio Units → Bedoy → Comal
 - **Trompo:** Instrument slot → AU Instruments → Bedoy → Trompo
+- **Barbacoa:** Instrument slot → AU Instruments → Bedoy → Barbacoa, then press Play
 - **Milpa:** MIDI FX slot of a software instrument track → Audio Units → Bedoy → Milpa, then press Play
 
 If one is missing, open Logic Pro → Settings → Plug-in Manager, select it and choose *Reset & Rescan Selection*.
