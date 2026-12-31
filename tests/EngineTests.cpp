@@ -1,6 +1,7 @@
 #include "comal/ComalEngine.h"
 #include "macha/MachaEngine.h"
 #include "milpa/MilpaEngine.h"
+#include "pozole/PozoleEngine.h"
 #include "trompo/TrompoEngine.h"
 
 #include <cstdio>
@@ -575,6 +576,217 @@ static void machaSwitchesWithoutClicks()
     CHECK (jump (48000, 60000) < 1.5f * std::max (jump (40000, 48000), jump (84000, 96000)));
 }
 
+// Pozole: a test voice made of glottal pulses through the resonances of an open "a".
+static std::vector<float> sing (double hz, double seconds, double sr, float level = 0.3f, double vibratoSemitones = 0.0)
+{
+    std::vector<float> x ((std::size_t) (seconds * sr));
+    double phase = 0, slope = 0, before = 0;
+    std::array<std::array<double, 2>, 3> memory {};
+    constexpr double formants[] { 800, 1150, 2900 };
+    double loudest = 0;
+    for (std::size_t i = 0; i < x.size(); ++i)
+    {
+        const double step = hz * std::exp2 (vibratoSemitones * std::sin (2.0 * M_PI * 5.5 * (double) i / sr) / 12.0) / sr;
+        phase += step;
+        double pulse = 0;
+        if (phase >= 1.0)
+        {
+            phase -= 1.0;
+            const double late = phase / step; // the closure fell between two samples
+            pulse = 1.0 - late;
+            before = late;
+        }
+        else
+        {
+            pulse = before;
+            before = 0;
+        }
+        slope += pulse - 2.0 * M_PI * 150.0 / sr * slope;
+        double y = slope;
+        for (std::size_t k = 0; k < 3; ++k)
+        {
+            const double r = std::exp (-M_PI * 100.0 / sr), a = 2.0 * r * std::cos (2.0 * M_PI * formants[k] / sr);
+            y = (1.0 - a + r * r) * y + a * memory[k][0] - r * r * memory[k][1];
+            memory[k] = { y, memory[k][0] };
+        }
+        x[i] = (float) y;
+        loudest = std::max (loudest, std::abs (y));
+    }
+    for (auto& v : x)
+        v *= level / (float) loudest;
+    return x;
+}
+
+static std::vector<float> hiss (double seconds, double sr, float level, bool onlyHighs)
+{
+    std::vector<float> x ((std::size_t) (seconds * sr));
+    unsigned seed = 1;
+    ShapeFilter a, b;
+    a.highpass (ShapeFilter::warp (5500.0f, (float) sr), 0.541f);
+    b.highpass (ShapeFilter::warp (5500.0f, (float) sr), 1.307f);
+    for (auto& v : x)
+    {
+        seed = seed * 1664525u + 1013904223u;
+        v = level * ((float) (seed >> 8) / 8388608.0f - 1.0f);
+        if (onlyHighs)
+            v = b.process (a.process (v));
+    }
+    return x;
+}
+
+static double loudness (const std::vector<float>& x, std::size_t from)
+{
+    double sum = 0;
+    for (std::size_t i = from; i < x.size(); ++i)
+        sum += (double) x[i] * x[i];
+    return std::sqrt (sum / (double) (x.size() - from));
+}
+
+static PozoleSettings plainPozole()
+{
+    return { .lowCutHz = 20, .deEss = 0, .compress = 0, .grit = 0, .reverb = 0 };
+}
+
+static std::vector<float> cookPozole (const std::vector<float>& x, const PozoleSettings& s, double sr = 48000, int blockSize = 512)
+{
+    PozoleEngine e;
+    e.prepare (sr);
+    auto l = x, r = x;
+    for (std::size_t i = 0; i < x.size(); i += (std::size_t) blockSize)
+    {
+        e.set (s);
+        e.process (l.data() + i, r.data() + i, (int) std::min ((std::size_t) blockSize, x.size() - i));
+    }
+    l.insert (l.end(), r.begin(), r.end());
+    return l; // left, then right
+}
+
+static PozoleSettings fullPozole()
+{
+    return { .lowCutHz = 300, .gateDb = -60, .tuner = { 3, 6, 1.0f, 1.0f }, .deEss = 1, .compress = 1, .grit = 1,
+             .bodyDb = 9, .presenceDb = 9, .airDb = 9, .width = 1, .echo = 1, .echoSeconds = 0.1f, .reverb = 1, .outputDb = 12 };
+}
+
+static void pozoleStaysBoundedAndDecays()
+{
+    for (double sr : { 44100.0, 48000.0, 96000.0, 192000.0 })
+    {
+        auto x = sing (150, 0.5, sr, 1.0f);
+        const auto loud = hiss (0.25, sr, 1.0f, false);
+        x.insert (x.end(), loud.begin(), loud.end());
+        x[1000] = NAN;
+        x[2000] = INFINITY;
+        x[3000] = -1.0e30f;
+        x.resize (x.size() + (std::size_t) (6.0 * sr), 0.0f);
+        const auto y = cookPozole (x, fullPozole(), sr);
+        CHECK (peak (y) <= 1.0f && peak (y) > 0.1f);
+        CHECK (peak (y, y.size() - 1000) < 1.0e-3f);
+    }
+    CHECK (peak (cookPozole (std::vector<float> (48000), fullPozole())) == 0.0f);
+}
+
+static void pozoleIgnoresBlockSize()
+{
+    const auto x = sing (207, 0.6, 48000, 0.3f, 0.4);
+    CHECK (cookPozole (x, fullPozole(), 48000, 1) == cookPozole (x, fullPozole(), 48000, 1024));
+}
+
+// With everything at zero, and for anything without a pitch, the tuner is only a delay.
+static void pozoleTunerLeavesNoiseAlone()
+{
+    for (double sr : { 44100.0, 96000.0 })
+    {
+        VocalTuner tuner;
+        tuner.prepare (sr);
+        tuner.set ({ 0, 0, 1.0f, 1.0f });
+        const auto x = hiss (1.0, sr, 0.3f, false);
+        const auto delay = (std::size_t) tuner.latencySamples();
+        CHECK (std::abs ((double) delay / sr - 0.011) < 0.0001);
+        bool same = true;
+        for (std::size_t i = 0; i < x.size(); ++i)
+        {
+            float y = x[i];
+            tuner.process (y, nullptr);
+            same = same && (i < delay ? y == 0.0f : y == x[i - delay]);
+        }
+        CHECK (same);
+    }
+}
+
+static void pozoleSingsInTune()
+{
+    // 35 cents sharp or flat of notes from E2 to E5: robotic tuning lands on the note.
+    for (int note : { 40, 45, 52, 57, 64, 69, 76 })
+        for (double error : { -0.35, 0.35 })
+        {
+            const double wanted = 440.0 * std::exp2 ((note - 69) / 12.0), sung = wanted * std::exp2 (error / 12.0);
+            VocalTuner tuner;
+            tuner.prepare (48000);
+            tuner.set ({ 0, 0, 1.0f, 1.0f });
+            auto x = sing (sung, 1.5, 48000);
+            for (auto& v : x)
+                tuner.process (v, nullptr);
+            CHECK (std::abs (1200.0 * std::log2 (tuner.detectedHz() / sung)) < 5.0);
+            x.erase (x.begin(), x.begin() + 24000); // one second, once settled
+            // Compare a harmonic high enough to tell the two pitches apart.
+            const int harmonic = std::max (1, (int) (800.0 / wanted));
+            CHECK (amplitudeAt (x, harmonic * wanted, 48000) > 8 * amplitudeAt (x, harmonic * sung, 48000));
+        }
+}
+
+static void pozoleKeepsVibratoUnlessRobotic()
+{
+    const auto wobble = [] (float speed)
+    {
+        VocalTuner tuner;
+        tuner.prepare (48000);
+        tuner.set ({ 0, 0, 1.0f, speed });
+        PitchDetector listener;
+        listener.prepare (48000);
+        float low = 1.0e9f, high = 0.0f;
+        const auto x = sing (220, 1.5, 48000, 0.3f, 0.3);
+        for (std::size_t i = 0; i < x.size(); ++i)
+        {
+            float y = x[i];
+            tuner.process (y, nullptr);
+            if (listener.push (y) && listener.isVoiced() && i > 24000)
+            {
+                low = std::min (low, listener.period());
+                high = std::max (high, listener.period());
+            }
+        }
+        return 1200.0f * std::log2 (high / low);
+    };
+    CHECK (wobble (0.0f) > 50.0f); // 60 cents from end to end
+    CHECK (wobble (1.0f) < 15.0f);
+}
+
+static void pozoleDeEssesOnlySibilance()
+{
+    auto off = plainPozole(), on = off;
+    on.deEss = 1.0f;
+    const auto s = hiss (1.0, 48000, 0.3f, true), a = sing (220, 1.0, 48000);
+    CHECK (loudness (cookPozole (s, on), 4800) < 0.4 * loudness (cookPozole (s, off), 4800));
+    CHECK (loudness (cookPozole (a, on), 4800) > 0.99 * loudness (cookPozole (a, off), 4800));
+}
+
+static void pozoleGatesAndLevels()
+{
+    auto off = plainPozole(), on = off;
+    on.gateDb = -40;
+    const auto quiet = hiss (1.0, 48000, 0.001f, false);
+    CHECK (loudness (cookPozole (quiet, on), 90000) < 0.02 * loudness (cookPozole (quiet, off), 90000));
+
+    on = off;
+    on.compress = 0.8f;
+    const auto range = [] (const PozoleSettings& settings)
+    {
+        return loudness (cookPozole (sing (220, 1.0, 48000, 0.7f), settings), 24000)
+             / loudness (cookPozole (sing (220, 1.0, 48000, 0.09f), settings), 24000);
+    };
+    CHECK (range (on) < 0.4 * range (off));
+}
+
 int main()
 {
     comalCleanAtZeroHeat();
@@ -601,6 +813,13 @@ int main()
     machaCabinetsRollOff();
     machaGateOpensFastAndFadesOnce();
     machaSwitchesWithoutClicks();
+    pozoleStaysBoundedAndDecays();
+    pozoleIgnoresBlockSize();
+    pozoleTunerLeavesNoiseAlone();
+    pozoleSingsInTune();
+    pozoleKeepsVibratoUnlessRobotic();
+    pozoleDeEssesOnlySibilance();
+    pozoleGatesAndLevels();
     std::printf (failures == 0 ? "All engine tests passed\n" : "%d checks failed\n", failures);
     return failures == 0 ? 0 : 1;
 }

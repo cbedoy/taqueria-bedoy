@@ -1,0 +1,165 @@
+{
+  "name": "Pozole",
+  "slug": "pozole",
+  "description": "Complete vocal chain, from pitch correction to echo",
+  "kind": "Effect",
+  "parameters": [
+    {
+      "id": "lowcut",
+      "name": "Low Cut",
+      "default": "90 Hz",
+      "min": "20 Hz",
+      "max": "300 Hz"
+    },
+    {
+      "id": "gate",
+      "name": "Gate",
+      "default": "Off",
+      "min": "Off",
+      "max": "-20 dB"
+    },
+    {
+      "id": "key",
+      "name": "Key",
+      "default": "C",
+      "choices": [
+        "C",
+        "C#",
+        "D",
+        "D#",
+        "E",
+        "F",
+        "F#",
+        "G",
+        "G#",
+        "A",
+        "A#",
+        "B"
+      ]
+    },
+    {
+      "id": "scale",
+      "name": "Scale",
+      "default": "Chromatic",
+      "choices": [
+        "Chromatic",
+        "Major",
+        "Minor",
+        "Harmonic Minor",
+        "Phrygian",
+        "Major Pentatonic",
+        "Minor Pentatonic"
+      ]
+    },
+    {
+      "id": "tune",
+      "name": "Tune",
+      "default": "Off",
+      "min": "Off",
+      "max": "100 %"
+    },
+    {
+      "id": "speed",
+      "name": "Tune Speed",
+      "default": "30 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "deess",
+      "name": "De-Ess",
+      "default": "35 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "compress",
+      "name": "Compress",
+      "default": "40 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "grit",
+      "name": "Grit",
+      "default": "0 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "body",
+      "name": "Body",
+      "default": "0.0 dB",
+      "min": "-9.0 dB",
+      "max": "9.0 dB"
+    },
+    {
+      "id": "presence",
+      "name": "Presence",
+      "default": "1.5 dB",
+      "min": "-9.0 dB",
+      "max": "9.0 dB"
+    },
+    {
+      "id": "air",
+      "name": "Air",
+      "default": "1.5 dB",
+      "min": "-9.0 dB",
+      "max": "9.0 dB"
+    },
+    {
+      "id": "width",
+      "name": "Width",
+      "default": "0 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "echo",
+      "name": "Echo",
+      "default": "0 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "division",
+      "name": "Echo Time",
+      "default": "1/4",
+      "choices": [
+        "1/16",
+        "1/8T",
+        "1/8",
+        "1/8D",
+        "1/4",
+        "1/4D",
+        "1/2"
+      ]
+    },
+    {
+      "id": "reverb",
+      "name": "Reverb",
+      "default": "12 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "output",
+      "name": "Output",
+      "default": "0.0 dB",
+      "min": "-24.0 dB",
+      "max": "12.0 dB"
+    }
+  ],
+  "presets": [
+    "Default",
+    "Plain Broth",
+    "Metalcore Red Chile",
+    "Metalcore Big Chorus",
+    "Punk Rock Gulp",
+    "Alternative Rock Hominy",
+    "Classic Rock Ladle",
+    "Hardcore Bark",
+    "Post-Rock Steam",
+    "Robot Radish"
+  ]
+}

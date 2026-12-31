@@ -25,4 +25,5 @@ validate aufx Coml Comal || failed=1
 validate aumu Trmp Trompo || failed=1
 validate aumi Milp Milpa || failed=1
 validate aufx Mcha Macha || failed=1
+validate aufx Pzle Pozole || failed=1
 exit $failed
