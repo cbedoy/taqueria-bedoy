@@ -1,0 +1,40 @@
+name: Build
+
+# macOS minutes count tenfold in private repositories, so pushes to main do not build.
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v ninja || brew install ninja
+      - name: Build, test, install and validate
+        run: scripts/install.sh
+        env:
+          CMAKE_OSX_ARCHITECTURES: arm64;x86_64
+      - name: Check that the website data is current
+        run: |
+          scripts/export-docs.sh
+          git diff --exit-code -- 'site/data/*.json'
+      - name: Package
+        run: |
+          mkdir -p dist
+          for format in AU VST3 Standalone; do
+            mkdir -p "dist/$format"
+            find build/plugins -path "*_artefacts/Release/$format/*" -prune -exec cp -R {} "dist/$format/" \;
+          done
+          cp LICENSE THIRD_PARTY_NOTICES.md dist/
+          ditto -c -k dist taqueria-bedoy-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taqueria-bedoy-macos
+          path: taqueria-bedoy-macos.zip
