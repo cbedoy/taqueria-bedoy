@@ -1,0 +1,26 @@
+# The website
+
+The site documents itself: nothing about parameters or presets is written by hand.
+
+| On the page | Comes from |
+|---|---|
+| Parameters, ranges, defaults, presets, version | The compiled plugin (`site/data/<slug>.json`) |
+| Screenshots | The plugin's real editor (`site/data/<slug>.png`) |
+| Introductions | `plugins/<slug>/README.md` |
+| What's new | `CHANGELOG.md` |
+
+## Update it
+
+```bash
+scripts/export-docs.sh        # build the plugins and refresh site/data
+npm --prefix site install     # first time only
+npm --prefix site run build   # write site/dist
+```
+
+Commit the changes in `site/data`. Vercel cannot compile Mac plugins, so it builds the page from those files. CI fails if the JSON no longer matches the plugins.
+
+A new plugin appears as soon as its JSON is exported. Its colors are set in `site/build.mjs`; without them it uses a default pair.
+
+## Publish it
+
+Vercel reads `vercel.json` in the root of the repository. Once the repository is connected to a Vercel project, every push to `main` publishes the site.
