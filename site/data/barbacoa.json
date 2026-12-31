@@ -1,0 +1,267 @@
+{
+  "name": "Barbacoa",
+  "slug": "barbacoa",
+  "description": "Electric bass that writes its own lines",
+  "kind": "Instrument",
+  "parameters": [
+    {
+      "id": "tone",
+      "name": "Tone",
+      "default": "Metalcore",
+      "choices": [
+        "Metalcore",
+        "Punk Rock",
+        "Alternative Rock",
+        "Classic Rock",
+        "Hardcore",
+        "Post-Rock",
+        "Synth Bass"
+      ]
+    },
+    {
+      "id": "attack",
+      "name": "Attack",
+      "default": "Auto",
+      "choices": [
+        "Auto",
+        "Pick",
+        "Finger",
+        "Slap"
+      ]
+    },
+    {
+      "id": "tuning",
+      "name": "Tuning",
+      "default": "Drop C",
+      "choices": [
+        "Std E",
+        "Drop D",
+        "Drop C",
+        "Low B",
+        "Drop A"
+      ]
+    },
+    {
+      "id": "mute",
+      "name": "Palm Mute",
+      "default": "0 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "sustain",
+      "name": "Sustain",
+      "default": "50 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "glide",
+      "name": "Glide",
+      "default": "40 ms",
+      "min": "1 ms",
+      "max": "500 ms"
+    },
+    {
+      "id": "drive",
+      "name": "Drive",
+      "default": "50 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "bright",
+      "name": "Brightness",
+      "default": "50 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "low",
+      "name": "Clean Low",
+      "default": "50 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "compression",
+      "name": "Compression",
+      "default": "50 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "chorus",
+      "name": "Chorus",
+      "default": "0 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "output",
+      "name": "Output",
+      "default": "-6.0 dB",
+      "min": "-36.0 dB",
+      "max": "0.0 dB"
+    },
+    {
+      "id": "swing",
+      "name": "Swing",
+      "default": "0 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "humanize",
+      "name": "Humanize",
+      "default": "20 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "play",
+      "name": "Play Line",
+      "default": "On"
+    },
+    {
+      "id": "genre",
+      "name": "Line Genre",
+      "default": "Metalcore",
+      "choices": [
+        "Metalcore",
+        "Punk Rock",
+        "Alternative Rock",
+        "Classic Rock",
+        "Hardcore",
+        "Post-Rock",
+        "Synth Bass"
+      ]
+    },
+    {
+      "id": "line",
+      "name": "Line",
+      "default": "1",
+      "min": "1",
+      "max": "5"
+    },
+    {
+      "id": "complexity",
+      "name": "Complexity",
+      "default": "50 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "variation",
+      "name": "Variation",
+      "default": "20 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "fill",
+      "name": "Fill Every",
+      "default": "4 Bars",
+      "choices": [
+        "Off",
+        "2 Bars",
+        "4 Bars",
+        "8 Bars"
+      ]
+    },
+    {
+      "id": "seed",
+      "name": "Seed",
+      "default": "1",
+      "min": "1",
+      "max": "999"
+    },
+    {
+      "id": "root",
+      "name": "Root",
+      "default": "C",
+      "choices": [
+        "C",
+        "C#",
+        "D",
+        "D#",
+        "E",
+        "F",
+        "F#",
+        "G",
+        "G#",
+        "A",
+        "A#",
+        "B"
+      ]
+    },
+    {
+      "id": "scale",
+      "name": "Scale",
+      "default": "Minor",
+      "choices": [
+        "Major",
+        "Minor",
+        "Dorian",
+        "Phrygian",
+        "Harmonic Minor",
+        "Minor Pentatonic",
+        "Major Pentatonic",
+        "Mixolydian",
+        "Blues",
+        "Phrygian Dominant"
+      ]
+    },
+    {
+      "id": "progression",
+      "name": "Progression",
+      "default": "Static Root",
+      "choices": [
+        "Static Root",
+        "1-6-3-7",
+        "1-5-6-4",
+        "6-4-1-5",
+        "1-4-5-4",
+        "1-7-6-7",
+        "1-1-6-7",
+        "1-3-7-4",
+        "1-1-1-2",
+        "1-4 Vamp",
+        "12-Bar Blues"
+      ]
+    },
+    {
+      "id": "chordBars",
+      "name": "Chord Length",
+      "default": "1 Bar",
+      "choices": [
+        "1 Bar",
+        "2 Bars"
+      ]
+    },
+    {
+      "id": "keys",
+      "name": "MIDI Keys",
+      "default": "Play the Bass",
+      "choices": [
+        "Play the Bass",
+        "Set the Root",
+        "Hold to Play"
+      ]
+    }
+  ],
+  "presets": [
+    "Default",
+    "Pit Breakdown",
+    "Galloping Goat",
+    "Three Chords, One Taco",
+    "Skate to the Stand",
+    "Consomme Groove",
+    "Loud Quiet Lamb",
+    "Slow-Cooked Shuffle",
+    "Extra Salsa Two-Step",
+    "Embers at Dawn",
+    "Neon Maguey",
+    "Your Hands: Slap"
+  ]
+}
