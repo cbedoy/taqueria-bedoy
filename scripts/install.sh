@@ -1,9 +1,10 @@
 #!/bin/bash
 # Build, test and install the plugins for the current user, then validate the Audio Units.
+# Extra arguments go to CMake.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-cmake -S . -B build -G Ninja -DTAQUERIA_INSTALL=ON
+cmake -S . -B build -G Ninja -DTAQUERIA_INSTALL=ON "$@"
 cmake --build build
 ctest --test-dir build --output-on-failure
 

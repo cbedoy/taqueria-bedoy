@@ -94,7 +94,6 @@ static void exportDocs (taqueria::ProcessorBase& p, const juce::File& folder)
     root->setProperty ("name", JucePlugin_Name);
     root->setProperty ("slug", slug);
     root->setProperty ("description", JucePlugin_Desc);
-    root->setProperty ("version", JucePlugin_VersionString);
     root->setProperty ("kind", p.isMidiEffect() ? "Generator" : (JucePlugin_IsSynth ? "Instrument" : "Effect"));
 
     juce::Array<juce::var> parameters, presets;

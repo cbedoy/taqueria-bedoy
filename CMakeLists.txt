@@ -1,7 +1,20 @@
 cmake_minimum_required(VERSION 3.22)
 
 set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Oldest supported macOS")
-project(TaqueriaBedoy VERSION 0.1.0 LANGUAGES C CXX)
+
+# Releases pass their version; other builds use the last release's tag.
+set(TAQUERIA_VERSION "" CACHE STRING "Version to build, such as 1.2.3")
+set(version "${TAQUERIA_VERSION}")
+if(NOT version)
+    execute_process(COMMAND git describe --tags --abbrev=0 --match "v[0-9]*"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        OUTPUT_VARIABLE version OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    string(REGEX REPLACE "^v" "" version "${version}")
+endif()
+if(NOT version)
+    set(version 0.1.0)
+endif()
+project(TaqueriaBedoy VERSION ${version} LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
