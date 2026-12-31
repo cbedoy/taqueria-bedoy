@@ -1,10 +1,10 @@
 name: Build
 
-# macOS minutes count tenfold in private repositories, so pushes to main do not build.
 on:
   pull_request:
   workflow_dispatch:
   push:
+    branches: [main]
     tags: ["v*"]
 
 permissions:
