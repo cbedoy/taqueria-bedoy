@@ -1,0 +1,137 @@
+{
+  "name": "Macha",
+  "slug": "macha",
+  "description": "Guitar amp with gate, overdrive, cabinet and reverb",
+  "kind": "Effect",
+  "parameters": [
+    {
+      "id": "input",
+      "name": "Input",
+      "default": "0.0 dB",
+      "min": "-24.0 dB",
+      "max": "24.0 dB"
+    },
+    {
+      "id": "gate",
+      "name": "Gate",
+      "default": "-62.0 dB",
+      "min": "-80.0 dB",
+      "max": "-20.0 dB"
+    },
+    {
+      "id": "overdrive",
+      "name": "Overdrive",
+      "default": "0 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "tight",
+      "name": "Tight",
+      "default": "80 Hz",
+      "min": "20 Hz",
+      "max": "500 Hz"
+    },
+    {
+      "id": "amp",
+      "name": "Amp",
+      "default": "Alternative",
+      "choices": [
+        "Clean",
+        "Alternative",
+        "Classic Rock",
+        "Punk Rock",
+        "Hardcore",
+        "Metalcore"
+      ]
+    },
+    {
+      "id": "gain",
+      "name": "Gain",
+      "default": "50 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "bass",
+      "name": "Bass",
+      "default": "0.0 dB",
+      "min": "-12.0 dB",
+      "max": "12.0 dB"
+    },
+    {
+      "id": "mid",
+      "name": "Mid",
+      "default": "0.0 dB",
+      "min": "-12.0 dB",
+      "max": "12.0 dB"
+    },
+    {
+      "id": "treble",
+      "name": "Treble",
+      "default": "0.0 dB",
+      "min": "-12.0 dB",
+      "max": "12.0 dB"
+    },
+    {
+      "id": "presence",
+      "name": "Presence",
+      "default": "0.0 dB",
+      "min": "-12.0 dB",
+      "max": "12.0 dB"
+    },
+    {
+      "id": "power",
+      "name": "Power",
+      "default": "30 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "cabinet",
+      "name": "Cabinet",
+      "default": "4x12 Vintage",
+      "choices": [
+        "Off",
+        "1x12 Open",
+        "2x12 Combo",
+        "4x12 Vintage",
+        "4x12 Modern",
+        "8x10 Bass"
+      ]
+    },
+    {
+      "id": "mic",
+      "name": "Mic",
+      "default": "30 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "reverb",
+      "name": "Reverb",
+      "default": "10 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "output",
+      "name": "Output",
+      "default": "0.0 dB",
+      "min": "-24.0 dB",
+      "max": "12.0 dB"
+    }
+  ],
+  "presets": [
+    "Default",
+    "Sesame Clean",
+    "Post-Rock Smoke",
+    "Alternative Garlic",
+    "Classic Rock Cantina",
+    "Punk Rock Serrano",
+    "Hardcore Habanero",
+    "Metalcore Morita",
+    "Bass in Oil",
+    "Burnt Synth"
+  ]
+}

@@ -1,4 +1,5 @@
 #include "comal/ComalEngine.h"
+#include "macha/MachaEngine.h"
 #include "milpa/MilpaEngine.h"
 #include "trompo/TrompoEngine.h"
 
@@ -253,6 +254,327 @@ static void milpaFollowsJumps()
         CHECK (count == 0);
 }
 
+// --- Macha ---
+
+// Synthetic plucked guitar (Karplus-Strong): power chords, then a ringing one. Peaks at -12 dBFS.
+static std::vector<float> machaGuitar (double sr, double seconds)
+{
+    std::vector<float> out ((std::size_t) (sr * seconds), 0.0f);
+    const auto pluck = [&] (double at, double hz, double length)
+    {
+        std::vector<float> string ((std::size_t) (sr / hz));
+        OnePole body, pickup;
+        body.prepare (sr);
+        body.setCutoff (300.0f);
+        pickup.prepare (sr);
+        pickup.setCutoff (4500.0f);
+        unsigned seed = 7;
+        float mean = 0.0f;
+        for (int pass = 0; pass < 2; ++pass)
+            for (auto& x : string)
+            {
+                seed = seed * 1664525u + 1013904223u;
+                x = pickup.lowpass (body.lowpass ((float) (seed >> 8) / 8388608.0f - 1.0f));
+            }
+        for (float x : string)
+            mean += x / (float) string.size();
+        const float decay = std::pow (10.0f, -1.0f / (float) hz);
+        float previous = 0.0f;
+        const auto start = (std::size_t) (at * sr), count = (std::size_t) (length * sr);
+        for (std::size_t i = 0; i < count && start + i < out.size(); ++i)
+        {
+            float& x = string[i % string.size()];
+            if (i < string.size())
+                x -= mean;
+            const float now = x;
+            x = decay * (0.75f * now + 0.25f * previous);
+            previous = now;
+            out[start + i] += now * std::min (1.0f, (float) (count - i) / (0.01f * (float) sr));
+        }
+    };
+    for (double t = 0.0; t < seconds; t += 0.5)
+    {
+        const bool last = t + 1.0 >= seconds;
+        for (double ratio : { 1.0, 1.5, 2.0 })
+            pluck (t, (std::fmod (t, 2.0) < 1.0 ? 82.41 : 110.0) * ratio, last ? 1.0 : 0.48);
+        if (last)
+            break;
+    }
+    const float scale = 0.25f / peak (out);
+    for (auto& x : out)
+        x *= scale;
+    return out;
+}
+
+static double machaLoudness (const std::vector<float>& x, double sr) // LUFS, ungated
+{
+    const auto shelf = macha::Biquad::shelf (1682.0, 4.0, true, sr), cut = macha::Biquad::highpass (38.0, 0.5, sr);
+    macha::BiquadMemory a, b;
+    double sum = 0.0;
+    for (float v : x)
+        sum += std::pow (b.process (cut, a.process (shelf, v)), 2.0);
+    return -0.691 + 10.0 * std::log10 (sum / (double) x.size() + 1.0e-15);
+}
+
+static std::vector<float> machaPlay (const MachaSettings& s, std::vector<float> x, double sr = 48000)
+{
+    MachaEngine e;
+    e.prepare (sr);
+    e.set (s);
+    e.process (x.data(), nullptr, (int) x.size());
+    return x;
+}
+
+static std::vector<float> machaSine (double hz, float level, double sr, double seconds = 1.0)
+{
+    std::vector<float> x ((std::size_t) (sr * seconds));
+    for (std::size_t i = 0; i < x.size(); ++i)
+        x[i] = level * (float) std::sin (2.0 * M_PI * hz * (double) i / sr);
+    return x;
+}
+
+// Amplitude of one frequency once the start has settled.
+static double machaSettled (const std::vector<float>& x, double hz, double sr)
+{
+    return amplitudeAt ({ x.begin() + (long) x.size() / 2, x.end() }, hz, sr);
+}
+
+static void machaSurvivesExtremesAndDecays()
+{
+    for (double sr : { 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 })
+        for (int amp = -1; amp <= 6; ++amp) // out of range on purpose
+        {
+            MachaEngine e;
+            e.prepare (sr);
+            e.set ({ .inputDb = 24, .gateDb = -80, .overdrive = 1, .tightHz = 20, .amp = amp, .gain = 1, .bassDb = 12, .midDb = 12,
+                     .trebleDb = 12, .presenceDb = 12, .power = 1, .cabinet = amp, .mic = 0, .reverb = 1 });
+            std::vector<float> l ((std::size_t) (0.3 * sr)), r (l.size());
+            for (std::size_t i = 0; i < l.size(); ++i)
+                l[i] = r[i] = (i / 100) % 2 ? 1.0f : -1.0f;
+            l[100] = NAN;
+            r[200] = INFINITY;
+            r[300] = -1.0e30f;
+            e.process (l.data(), r.data(), (int) l.size());
+            CHECK (peak (l) < 8.0f && peak (r) < 8.0f);
+            std::vector<float> silence ((std::size_t) (3.0 * sr), 0.0f), other = silence;
+            e.process (silence.data(), other.data(), (int) silence.size());
+            CHECK (peak (silence, silence.size() - 1000) < 1.0e-3f && peak (other, other.size() - 1000) < 1.0e-3f);
+        }
+}
+
+static void machaKeepsSilence()
+{
+    for (int amp = 0; amp < 6; ++amp)
+        CHECK (peak (machaPlay ({ .gateDb = -80, .amp = amp, .gain = 1 }, std::vector<float> (48000, 0.0f))) < 1.0e-6f);
+}
+
+static void machaIgnoresBlockSize()
+{
+    const auto input = machaGuitar (48000, 2);
+    const MachaSettings s { .overdrive = 0.3f, .amp = 5, .reverb = 0.5f };
+    std::vector<std::vector<float>> results;
+    for (int block : { 1, 37, 4096 })
+    {
+        MachaEngine e;
+        e.prepare (48000);
+        auto l = input, r = input;
+        for (int at = 0; at < (int) l.size(); at += block)
+        {
+            e.set (s);
+            e.process (l.data() + at, r.data() + at, std::min (block, (int) l.size() - at));
+        }
+        results.push_back (l);
+    }
+    CHECK (results[0] == results[1] && results[0] == results[2]);
+}
+
+static void machaMonoMatchesStereo()
+{
+    MachaEngine a, b;
+    a.prepare (48000);
+    b.prepare (48000);
+    a.set ({ .amp = 2 });
+    b.set ({ .amp = 2 });
+    auto l1 = machaGuitar (48000, 1), r1 = l1, l2 = l1, r2 = std::vector<float> (l1.size(), 9.0f);
+    a.process (l1.data(), r1.data(), (int) l1.size());
+    b.process (l2.data(), r2.data(), (int) l2.size(), true); // must not read the right side
+    CHECK (l1 == l2 && r1 == r2);
+}
+
+static void machaReportsItsLatency()
+{
+    for (double sr : { 44100.0, 96000.0, 192000.0 })
+    {
+        macha::Oversampler o;
+        o.prepare (sr);
+        const double hz = 200.0, step = 2.0 * M_PI * hz / sr;
+        double re = 0.0, im = 0.0;
+        for (int i = 0; i < (int) sr; ++i)
+        {
+            const double y = o.process ((float) std::sin (step * i), [] (float x) { return x; });
+            if (i >= (int) sr / 2)
+            {
+                re += y * std::sin (step * i);
+                im += y * std::cos (step * i);
+            }
+        }
+        CHECK (std::abs (-std::atan2 (im, re) / step - o.delay()) < 0.05);
+        MachaEngine e;
+        e.prepare (sr);
+        CHECK (e.latencySamples() >= 1 && e.latencySamples() <= 6);
+    }
+}
+
+static void machaAmpsAreEquallyLoud()
+{
+    const auto guitar = machaGuitar (48000, 4);
+    for (int amp = 0; amp < 6; ++amp)
+        for (float gain : { 0.0f, 0.3f, 0.5f, 1.0f })
+            for (int cabinet = 0; cabinet < 6; ++cabinet)
+            {
+                if (cabinet != 3 && gain != 0.5f)
+                    continue;
+                const auto y = machaPlay ({ .amp = amp, .gain = gain, .cabinet = cabinet, .reverb = 0 }, guitar);
+                CHECK (std::abs (machaLoudness (y, 48000) + 18.0) < 2.0);
+                CHECK (peak (y) < 0.95f);
+            }
+}
+
+static void machaAmpsGetHeavier()
+{
+    // How much a 12 dB louder input raises the output: less for heavier amps.
+    const auto guitar = machaGuitar (48000, 2);
+    double previous = 12.0;
+    for (int amp = 0; amp < 6; ++amp)
+    {
+        const double range = machaLoudness (machaPlay ({ .inputDb = 6, .amp = amp, .reverb = 0 }, guitar), 48000)
+                           - machaLoudness (machaPlay ({ .inputDb = -6, .amp = amp, .reverb = 0 }, guitar), 48000);
+        CHECK (range < previous);
+        previous = range;
+    }
+    CHECK (previous < 1.5);
+}
+
+static void machaAddsHarmonicsButNoOffset()
+{
+    for (int amp = 0; amp < 6; ++amp)
+    {
+        const auto y = machaPlay ({ .amp = amp, .gain = 0.7f, .cabinet = 0, .reverb = 0 }, machaSine (220, 0.25f, 48000));
+        const double first = machaSettled (y, 220, 48000);
+        CHECK (machaSettled (y, 440, 48000) > 0.002 * first); // even, from the asymmetric stages
+        CHECK (machaSettled (y, 660, 48000) > 0.03 * first);
+        double offset = 0.0;
+        for (std::size_t i = 24000; i < y.size(); ++i)
+            offset += y[i] / 24000.0;
+        CHECK (std::abs (offset) < 1.0e-4);
+    }
+}
+
+static void machaAliasesLittle()
+{
+    // 5012 Hz at full gain without a cabinet. Frequencies where harmonics up to the 60th fold back:
+    for (double sr : { 44100.0, 48000.0, 96000.0 })
+        for (int amp = 0; amp < 6; ++amp)
+        {
+            const auto y = machaPlay ({ .gateDb = -80, .overdrive = 1, .amp = amp, .gain = 1, .cabinet = 0, .reverb = 0 }, machaSine (5012, 0.25f, sr));
+            const double first = machaSettled (y, 5012, sr);
+            for (int harmonic = 5; harmonic <= 60; ++harmonic)
+            {
+                const double folded = std::abs (std::remainder (5012.0 * harmonic, sr));
+                if (folded > 40.0 && folded < 16000.0 && std::abs (std::remainder (folded, 5012.0)) > 40.0)
+                    CHECK (machaSettled (y, folded, sr) < 0.002 * first); // -54 dB
+            }
+        }
+}
+
+static void machaCabinetsRollOff()
+{
+    const auto response = [] (int cabinet, float mic, double hz, double sr)
+    {
+        const MachaSettings s { .gateDb = -80, .tightHz = 20, .amp = 0, .gain = 0, .cabinet = cabinet, .mic = mic, .reverb = 0 };
+        return 20.0 * std::log10 (machaSettled (machaPlay (s, machaSine (hz, 0.001f, sr), sr), hz, sr));
+    };
+    for (int cabinet = 1; cabinet <= 5; ++cabinet)
+    {
+        CHECK (response (cabinet, 0.3f, 10000, 48000) < response (cabinet, 0.3f, 1000, 48000) - 15.0);
+        CHECK (response (cabinet, 0.3f, 10000, 48000) < response (0, 0.3f, 10000, 48000) - 18.0);
+        CHECK (response (cabinet, 1.0f, 4000, 48000) < response (cabinet, 0.0f, 4000, 48000) - 3.0); // darker at the edge
+        for (double hz : { 100.0, 1000.0, 3000.0, 5000.0 }) // same tone at any sample rate
+            CHECK (std::abs (response (cabinet, 0.3f, hz, 44100) - response (cabinet, 0.3f, hz, 96000)) < 1.0);
+    }
+}
+
+static void machaGateOpensFastAndFadesOnce()
+{
+    MachaEngine e;
+    e.prepare (48000);
+    e.set ({ .gateDb = -55, .amp = 5, .reverb = 0 });
+    unsigned seed = 1;
+    int changes = 0;
+    double openedAt = -1.0, closedAt = -1.0;
+    float loudestBefore = 0.0f;
+    bool wasOpen = false;
+    for (int i = 0; i < 48000 * 6; ++i)
+    {
+        // Hiss at -66 dBFS peak, then a note that takes four seconds to disappear into it.
+        seed = seed * 1664525u + 1013904223u;
+        float x = 0.0005f * ((float) (seed >> 8) / 8388608.0f - 1.0f);
+        const double t = i / 48000.0 - 1.0;
+        if (t >= 0.0)
+            x += (float) (0.25 * std::exp (-1.9 * t) * (std::sin (2 * M_PI * 82.4 * t) + 0.5 * std::sin (2 * M_PI * 165.5 * t)));
+        e.process (&x, nullptr, 1);
+        if (t < 0.0)
+            loudestBefore = std::max (loudestBefore, std::abs (x));
+        const bool open = e.gateGain() > 0.5f;
+        changes += open != wasOpen;
+        if (open && openedAt < 0.0)
+            openedAt = t;
+        if (! open && wasOpen)
+            closedAt = t;
+        wasOpen = open;
+    }
+    CHECK (loudestBefore < 1.0e-4f);
+    CHECK (openedAt >= 0.0 && openedAt < 0.002);
+    CHECK (closedAt > 2.5 && changes == 2);
+
+    // Muted strings: closed soon after, for tight stops.
+    auto chug = machaSine (82.4, 0.25f, 48000, 0.5);
+    e.reset();
+    e.set ({ .gateDb = -50, .amp = 5, .reverb = 0 });
+    e.process (chug.data(), nullptr, (int) chug.size());
+    std::vector<float> silence ((std::size_t) (0.12 * 48000), 0.0f);
+    e.process (silence.data(), nullptr, (int) silence.size());
+    CHECK (e.gateGain() < 0.01f);
+}
+
+static void machaSwitchesWithoutClicks()
+{
+    // A clean, quiet note: any jump much larger than the note's own slope is a click.
+    MachaEngine e;
+    e.prepare (48000);
+    MachaSettings s { .gateDb = -80, .amp = 0, .gain = 0.2f, .reverb = 0 };
+    e.set (s);
+    auto x = machaSine (110, 0.1f, 48000, 2.0);
+    const auto jump = [&x] (int from, int to)
+    {
+        float worst = 0.0f;
+        for (int i = from + 1; i < to; ++i)
+            worst = std::max (worst, std::abs (x[(std::size_t) i] - x[(std::size_t) i - 1]));
+        return worst;
+    };
+    e.process (x.data(), nullptr, 24000);
+    s.cabinet = 5;
+    e.set (s);
+    e.process (x.data() + 24000, nullptr, 24000);
+    s.cabinet = 0;
+    s.gain = 0.6f;
+    s.bassDb = 6.0f;
+    e.set (s);
+    e.process (x.data() + 48000, nullptr, 48000);
+    CHECK (jump (24000, 40000) < 1.5f * jump (12000, 24000));
+    CHECK (jump (48000, 60000) < 1.5f * std::max (jump (40000, 48000), jump (84000, 96000)));
+}
+
 int main()
 {
     comalCleanAtZeroHeat();
@@ -267,6 +589,18 @@ int main()
     milpaIgnoresBlockSize();
     milpaClosesNotesAndStaysInScale();
     milpaFollowsJumps();
+    machaSurvivesExtremesAndDecays();
+    machaKeepsSilence();
+    machaIgnoresBlockSize();
+    machaMonoMatchesStereo();
+    machaReportsItsLatency();
+    machaAmpsAreEquallyLoud();
+    machaAmpsGetHeavier();
+    machaAddsHarmonicsButNoOffset();
+    machaAliasesLittle();
+    machaCabinetsRollOff();
+    machaGateOpensFastAndFadesOnce();
+    machaSwitchesWithoutClicks();
     std::printf (failures == 0 ? "All engine tests passed\n" : "%d checks failed\n", failures);
     return failures == 0 ? 0 : 1;
 }
