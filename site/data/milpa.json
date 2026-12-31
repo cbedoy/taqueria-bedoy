@@ -1,0 +1,147 @@
+{
+  "name": "Milpa",
+  "slug": "milpa",
+  "description": "Generative MIDI sequencer with three Euclidean lanes",
+  "version": "0.1.0",
+  "kind": "Generator",
+  "parameters": [
+    {
+      "id": "cornPulses",
+      "name": "Corn Pulses",
+      "default": "5",
+      "min": "0",
+      "max": "16"
+    },
+    {
+      "id": "cornSteps",
+      "name": "Corn Steps",
+      "default": "16",
+      "min": "1",
+      "max": "16"
+    },
+    {
+      "id": "cornOctave",
+      "name": "Corn Octave",
+      "default": "-1",
+      "min": "-3",
+      "max": "3"
+    },
+    {
+      "id": "beansPulses",
+      "name": "Beans Pulses",
+      "default": "7",
+      "min": "0",
+      "max": "16"
+    },
+    {
+      "id": "beansSteps",
+      "name": "Beans Steps",
+      "default": "12",
+      "min": "1",
+      "max": "16"
+    },
+    {
+      "id": "beansOctave",
+      "name": "Beans Octave",
+      "default": "1",
+      "min": "-3",
+      "max": "3"
+    },
+    {
+      "id": "squashPulses",
+      "name": "Squash Pulses",
+      "default": "2",
+      "min": "0",
+      "max": "16"
+    },
+    {
+      "id": "squashSteps",
+      "name": "Squash Steps",
+      "default": "16",
+      "min": "1",
+      "max": "16"
+    },
+    {
+      "id": "squashOctave",
+      "name": "Squash Octave",
+      "default": "0",
+      "min": "-3",
+      "max": "3"
+    },
+    {
+      "id": "root",
+      "name": "Root",
+      "default": "C",
+      "choices": [
+        "C",
+        "C#",
+        "D",
+        "D#",
+        "E",
+        "F",
+        "F#",
+        "G",
+        "G#",
+        "A",
+        "A#",
+        "B"
+      ]
+    },
+    {
+      "id": "scale",
+      "name": "Scale",
+      "default": "Minor",
+      "choices": [
+        "Major",
+        "Minor",
+        "Dorian",
+        "Phrygian",
+        "Harmonic Minor",
+        "Minor Pentatonic",
+        "Major Pentatonic"
+      ]
+    },
+    {
+      "id": "rate",
+      "name": "Rate",
+      "default": "1/16",
+      "choices": [
+        "1/4",
+        "1/8",
+        "1/8T",
+        "1/16",
+        "1/16T",
+        "1/32"
+      ]
+    },
+    {
+      "id": "gate",
+      "name": "Gate",
+      "default": "60 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "seed",
+      "name": "Seed",
+      "default": "1",
+      "min": "1",
+      "max": "999"
+    },
+    {
+      "id": "mutation",
+      "name": "Mutation",
+      "default": "10 %",
+      "min": "0 %",
+      "max": "100 %"
+    }
+  ],
+  "presets": [
+    "Default",
+    "Slow Harvest",
+    "Tresillo",
+    "Three Against Four",
+    "Acid Rain",
+    "Wild Field"
+  ]
+}

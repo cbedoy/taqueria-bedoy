@@ -1,0 +1,102 @@
+{
+  "name": "Trompo",
+  "slug": "trompo",
+  "description": "Synthesizer with orbiting oscillators",
+  "version": "0.1.0",
+  "kind": "Instrument",
+  "parameters": [
+    {
+      "id": "shape",
+      "name": "Shape",
+      "default": "0 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "spread",
+      "name": "Spread",
+      "default": "35 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "spin",
+      "name": "Spin",
+      "default": "0.25 Hz",
+      "min": "0.02 Hz",
+      "max": "4.00 Hz"
+    },
+    {
+      "id": "sub",
+      "name": "Sub",
+      "default": "30 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "cutoff",
+      "name": "Cutoff",
+      "default": "2.5 kHz",
+      "min": "60 Hz",
+      "max": "18.0 kHz"
+    },
+    {
+      "id": "resonance",
+      "name": "Resonance",
+      "default": "20 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "filterEnv",
+      "name": "Filter Envelope",
+      "default": "30 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "output",
+      "name": "Output",
+      "default": "-6.0 dB",
+      "min": "-36.0 dB",
+      "max": "0.0 dB"
+    },
+    {
+      "id": "attack",
+      "name": "Attack",
+      "default": "5 ms",
+      "min": "1 ms",
+      "max": "5.00 s"
+    },
+    {
+      "id": "decay",
+      "name": "Decay",
+      "default": "400 ms",
+      "min": "10 ms",
+      "max": "5.00 s"
+    },
+    {
+      "id": "sustain",
+      "name": "Sustain",
+      "default": "70 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "release",
+      "name": "Release",
+      "default": "300 ms",
+      "min": "10 ms",
+      "max": "8.00 s"
+    }
+  ],
+  "presets": [
+    "Default",
+    "Al Pastor Lead",
+    "Slow Roast Pad",
+    "Carbon Bass",
+    "Pineapple Pluck",
+    "Hollow Organ",
+    "Dizzy"
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "name": "Comal",
+  "slug": "comal",
+  "description": "Tape-style saturation and delay",
+  "version": "0.1.0",
+  "kind": "Effect",
+  "parameters": [
+    {
+      "id": "heat",
+      "name": "Heat",
+      "default": "35 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "output",
+      "name": "Output",
+      "default": "0.0 dB",
+      "min": "-24.0 dB",
+      "max": "12.0 dB"
+    },
+    {
+      "id": "sync",
+      "name": "Tempo Sync",
+      "default": "Off"
+    },
+    {
+      "id": "division",
+      "name": "Division",
+      "default": "1/8D",
+      "choices": [
+        "1/16",
+        "1/8T",
+        "1/8",
+        "1/8D",
+        "1/4",
+        "1/4D",
+        "1/2"
+      ]
+    },
+    {
+      "id": "time",
+      "name": "Time",
+      "default": "350 ms",
+      "min": "20 ms",
+      "max": "1.50 s"
+    },
+    {
+      "id": "feedback",
+      "name": "Feedback",
+      "default": "40 %",
+      "min": "0 %",
+      "max": "95 %"
+    },
+    {
+      "id": "tone",
+      "name": "Tone",
+      "default": "5.0 kHz",
+      "min": "500 Hz",
+      "max": "16.0 kHz"
+    },
+    {
+      "id": "wobble",
+      "name": "Wobble",
+      "default": "20 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "mix",
+      "name": "Mix",
+      "default": "30 %",
+      "min": "0 %",
+      "max": "100 %"
+    }
+  ],
+  "presets": [
+    "Default",
+    "Warm Tortilla",
+    "Slapback",
+    "Dotted Salsa",
+    "Worn Cassette",
+    "Burnt",
+    "Endless Smoke"
+  ]
+}

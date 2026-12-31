@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taquería Bedoy: audio plugins for Logic Pro</title>
+<meta name="description" content="Effects, instruments and generators for Logic Pro and other DAWs. Made by Bedoy.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌮</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;700&display=swap">
+<style>
+  :root { --pink: #c2155f; --yellow: #ffd23f; --ink: #2b0a19; --gap: clamp(20px, 5vw, 56px); }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 1.0625rem/1.6 Figtree, system-ui, sans-serif; background: var(--pink); color: #fff; }
+  h1, h2 { font-family: "Bowlby One", Impact, sans-serif; font-weight: 400; line-height: 1; margin: 0; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--yellow); outline-offset: 4px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 var(--gap); }
+
+  header { padding: clamp(48px, 9vw, 104px) 0 clamp(64px, 9vw, 112px); }
+  h1 { font-size: clamp(2.7rem, 10.5vw, 7.4rem); color: var(--yellow); text-shadow: .045em .045em 0 var(--ink); }
+  header p { font-size: clamp(1.15rem, 2.4vw, 1.5rem); max-width: 34ch; margin: 28px 0 40px; line-height: 1.4; }
+  .menu { list-style: none; margin: 0; padding: 0; border-top: 2px solid #ffffff59; }
+  .menu a { display: flex; flex-wrap: wrap; gap: 2px 24px; align-items: baseline; padding: 14px 0; text-decoration: none; border-bottom: 2px solid #ffffff59; }
+  .menu strong { font: 400 1.6rem/1.2 "Bowlby One", Impact, sans-serif; min-width: 6.2em; }
+  .menu a:hover strong { color: var(--yellow); }
+
+  /* Papel picado edge: each section hangs over the one before it. */
+  .plugin, .install { position: relative; padding: clamp(72px, 9vw, 112px) 0 clamp(80px, 10vw, 128px); }
+  .plugin { background: var(--bg); }
+  .plugin::before, .install::before {
+    content: ""; position: absolute; inset: -17px 0 auto; height: 18px; background: inherit;
+    -webkit-mask: radial-gradient(circle at 18px 18px, #000 17px, #0000 18px) 0 0 / 36px 18px repeat-x;
+    mask: radial-gradient(circle at 18px 18px, #000 17px, #0000 18px) 0 0 / 36px 18px repeat-x;
+  }
+  .plugin h2 { font-size: clamp(2.6rem, 8vw, 5rem); color: var(--accent); }
+  .summary { font-size: 1.25rem; margin: 14px 0 32px; }
+  .plugin img { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 0 0 1px #ffffff24, 0 24px 60px #0007; }
+  .columns { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 24px 56px; margin-top: 36px; }
+  .intro { max-width: 62ch; }
+  .intro > :first-child { margin-top: 0; font-size: 1.2rem; }
+  .intro li { margin: 8px 0; }
+  .intro strong { color: var(--accent); }
+  h3 { margin: 0 0 10px; font-size: 1.1rem; color: var(--accent); }
+  .presets { list-style: none; margin: 0; padding: 0; }
+  .presets li { padding: 6px 0; border-bottom: 1px solid #ffffff2b; }
+  details { margin-top: 36px; }
+  summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 9px 20px 9px 0; border-bottom: 1px solid #ffffff2b; vertical-align: top; }
+  thead th { color: var(--accent); }
+  tbody th { font-weight: 600; white-space: nowrap; }
+
+  .install { background: var(--yellow); color: var(--ink); }
+  .install h2 { font-size: clamp(2rem, 5.5vw, 3.4rem); margin-bottom: 24px; }
+  .install p { max-width: 62ch; }
+  .install .columns h2 { font: 700 1.05rem/1.4 Figtree, system-ui, sans-serif; margin: 0 0 8px; }
+  .install h3 { color: inherit; margin-top: 0; }
+  pre { background: var(--ink); color: #fff; padding: 18px 20px; border-radius: 10px; overflow-x: auto; line-height: 1.7; }
+  footer { padding: 48px 0 56px; }
+  footer p { margin: 0 0 6px; }
+  .signature { font-size: 1.4rem; font-weight: 700; }
+  @media (max-width: 720px) { .menu span { width: 100%; } .columns { grid-template-columns: minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Taquería Bedoy</h1>
+  <p>Effects, instruments and generators for Logic Pro and other DAWs.</p>
+  <nav aria-label="Plugins"><ul class="menu">{{menu}}</ul></nav>
+</div></header>
+<main>
+{{plugins}}
+<section class="install" id="install"><div class="wrap">
+  <h2>Take them home</h2>
+  <div class="columns">
+    <div>
+      <p>For macOS 12 or later. Logic Pro uses the Audio Unit version; Ableton Live, Cubase and Reaper can use the VST3.</p>
+<pre><code>xcode-select --install
+brew install cmake ninja
+git clone https://github.com/cbedoy/taqueria-bedoy.git
+cd taqueria-bedoy
+scripts/install.sh</code></pre>
+      <p>Free and open source under the <a href="https://www.gnu.org/licenses/agpl-3.0.html">GNU AGPLv3</a>. <a href="https://github.com/cbedoy/taqueria-bedoy">See the code on GitHub</a>.</p>
+    </div>
+    <div><h3>What’s new</h3>{{changelog}}</div>
+  </div>
+</div></section>
+</main>
+<footer><div class="wrap">
+  <p class="signature">Made by 🌮 Bedoy</p>
+  <p>Carlos Cervantes Bedoy · <a href="https://github.com/cbedoy">GitHub</a> · <a href="https://www.linkedin.com/in/carlos-cervantes-bedoy-34248187">LinkedIn</a></p>
+</div></footer>
+</body>
+</html>
