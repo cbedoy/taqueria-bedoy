@@ -1,6 +1,7 @@
 #include "comal/ComalEngine.h"
 #include "macha/MachaEngine.h"
 #include "milpa/MilpaEngine.h"
+#include "tortillera/TortilleraEngine.h"
 #include "trompo/TrompoEngine.h"
 
 #include <cstdio>
@@ -575,6 +576,277 @@ static void machaSwitchesWithoutClicks()
     CHECK (jump (48000, 60000) < 1.5f * std::max (jump (40000, 48000), jump (84000, 96000)));
 }
 
+// ---- Tortillera ----
+
+static std::vector<float> tone (double hz, double level, std::size_t length, double sr)
+{
+    std::vector<float> x (length);
+    for (std::size_t i = 0; i < length; ++i)
+        x[i] = (float) (level * std::sin (2.0 * M_PI * hz * (double) i / sr));
+    return x;
+}
+
+// Decaying hits every 0.2 s, loud and soft in turn.
+static std::vector<float> hits (double level, std::size_t length)
+{
+    std::vector<float> x (length);
+    for (std::size_t i = 0; i < length; ++i)
+    {
+        const double t = (double) (i % 9600) / 48000.0, accent = (i / 9600) % 2 == 0 ? 1.0 : 0.4;
+        x[i] = (float) (level * accent * std::exp (-t / 0.05) * std::sin (2.0 * M_PI * 180.0 * t));
+    }
+    return x;
+}
+
+static double power (const std::vector<float>& x, std::size_t from)
+{
+    double sum = 0;
+    for (std::size_t i = from; i < x.size(); ++i)
+        sum += (double) x[i] * x[i];
+    return sum / (double) (x.size() - from);
+}
+
+static double decibels (double gain) { return 20.0 * std::log10 (gain); }
+
+static void tortilleraFollowsTheCurve()
+{
+    for (double sr : { 44100.0, 48000.0, 96000.0 })
+        for (float ratio : { 1.0f, 2.0f, 4.0f, 20.0f })
+            for (float knee : { 0.0f, 12.0f })
+                for (double in = -36.0; in <= 0.0; in += 4.0)
+                {
+                    TortilleraEngine e;
+                    e.prepare (sr);
+                    e.set ({ .thresholdDb = -20, .ratio = ratio, .kneeDb = knee, .attack = 0.002f, .release = 0.05f, .autoGain = false });
+                    auto x = tone (1000, std::pow (10.0, in / 20.0), (std::size_t) sr / 2, sr);
+                    e.process (x.data(), nullptr, (int) x.size());
+                    const std::vector<float> settled (x.end() - (long) sr / 10, x.end());
+                    // The textbook soft knee, written separately from the engine's.
+                    const double over = in + 20.0, slope = 1.0 / ratio - 1.0;
+                    double expected = in;
+                    if (2.0 * over > knee)
+                        expected = -20.0 + over / ratio;
+                    else if (2.0 * std::abs (over) <= knee && knee > 0)
+                        expected = in + slope * std::pow (over + knee / 2.0, 2.0) / (2.0 * knee);
+                    CHECK (std::abs (decibels (amplitudeAt (settled, 1000, sr)) - expected) < 0.05);
+                }
+}
+
+// Milliseconds until the gain reduction covers 63% of the way, in and out.
+static std::pair<double, double> tortilleraTimes (TortilleraSettings s, double burst, double sr)
+{
+    TortilleraEngine e;
+    e.prepare (sr);
+    e.set (s);
+    const auto length = (int) (burst * sr);
+    double attack = -1, release = -1;
+    std::vector<double> gr;
+    for (int i = 0; i < length + (int) (4 * sr); ++i)
+    {
+        float x = (i < length ? 1.0f : 0.0f) * ((i / 4) % 2 ? 1.0f : -1.0f);
+        e.process (&x, nullptr, 1);
+        gr.push_back (e.gainReduction());
+    }
+    const double top = gr[(std::size_t) length - 1];
+    for (int i = 0; i < (int) gr.size(); ++i)
+    {
+        if (i < length && attack < 0 && gr[(std::size_t) i] >= 0.632 * top)
+            attack = 1000.0 * i / sr;
+        if (i >= length && release < 0 && gr[(std::size_t) i] <= 0.368 * top)
+            release = 1000.0 * (i - length) / sr;
+    }
+    return { attack, release };
+}
+
+static void tortilleraKeepsTime()
+{
+    for (double sr : { 44100.0, 96000.0 })
+        for (float ms : { 1.0f, 10.0f, 50.0f })
+            for (int character : { 0, 1 })
+            {
+                const auto [attack, release] = tortilleraTimes ({ .character = character, .thresholdDb = -30, .attack = ms / 1000, .release = ms / 100 }, 1.0, sr);
+                CHECK (std::abs (attack - ms) < 0.05 * ms + 0.05);
+                CHECK (std::abs (release - 16.0 - 10.0 * ms) < 0.02 * 10.0 * ms + 0.5); // plus the peak hold
+            }
+    // Automatic release: quick after a short peak, slow after a long one.
+    const TortilleraSettings automatic { .thresholdDb = -30, .autoRelease = true };
+    CHECK (tortilleraTimes (automatic, 0.02, 48000).second * 4 < tortilleraTimes (automatic, 3.0, 48000).second);
+}
+
+static void tortilleraLeavesBassClean()
+{
+    for (float attack : { 0.0001f, 0.01f })
+        for (double hz : { 41.0, 50.0 })
+        {
+            TortilleraEngine e;
+            e.prepare (48000);
+            e.set ({ .thresholdDb = -24, .ratio = 4, .attack = attack, .release = 0.05f });
+            auto x = tone (hz, 0.5, 240000, 48000);
+            e.process (x.data(), nullptr, 240000);
+            const std::vector<float> settled (x.end() - 48000, x.end());
+            for (int harmonic : { 2, 3, 5 })
+                CHECK (amplitudeAt (settled, hz * harmonic, 48000) < 0.001 * amplitudeAt (settled, hz, 48000));
+        }
+}
+
+static void tortilleraLinksTheChannels()
+{
+    for (int character = 0; character < 4; ++character)
+    {
+        TortilleraEngine e;
+        e.prepare (48000);
+        e.set ({ .character = character, .thresholdDb = -30, .ratio = 8, .autoGain = false });
+        auto l = hits (0.8, 96000), r = tone (3000, 0.001, 96000, 48000);
+        const auto quiet = r;
+        std::vector<float> gain;
+        for (std::size_t i = 0; i < l.size(); ++i)
+        {
+            e.process (&l[i], &r[i], 1);
+            gain.push_back (dbToGain (-e.gainReduction()));
+        }
+        // The quiet side gets exactly the gain that the loud side asks for.
+        float worst = 0, lowest = 1;
+        for (std::size_t i = 0; i < l.size(); ++i)
+        {
+            worst = std::max (worst, std::abs (r[i] - quiet[i] * gain[i]));
+            lowest = std::min (lowest, gain[i]);
+        }
+        CHECK (lowest < 0.3f && worst < 5.0e-5f);
+    }
+}
+
+static void tortilleraKeepsLoudness()
+{
+    for (int character = 0; character < 4; ++character)
+        for (double level : { 0.1, 0.7 })
+            for (float threshold : { 0.0f, -12.0f, -24.0f, -36.0f })
+            {
+                TortilleraEngine e;
+                e.prepare (48000);
+                e.set ({ .character = character, .thresholdDb = threshold, .ratio = 4 });
+                const auto x = hits (level, 480000);
+                auto y = x;
+                e.process (y.data(), nullptr, (int) y.size());
+                CHECK (std::abs (10.0 * std::log10 (power (y, 192000) / power (x, 192000))) < 1.0);
+            }
+}
+
+static void tortilleraDetectorIgnoresTheKick()
+{
+    const auto reductionAt = [] (double hz)
+    {
+        TortilleraEngine e;
+        e.prepare (48000);
+        e.set ({ .thresholdDb = -18, .ratio = 4, .kneeDb = 0, .lowCutHz = 150 });
+        auto x = tone (hz, 0.5, 48000, 48000);
+        e.process (x.data(), nullptr, 48000);
+        return e.gainReduction();
+    };
+    CHECK (reductionAt (50) < 0.1f && reductionAt (1000) > 8.5f);
+}
+
+static void tortilleraMovesWithoutClicks()
+{
+    // Every control jumps in the middle of a low note. A click would show as a
+    // sudden bend; here the output must stay about as smooth as the note itself.
+    for (int from = 0; from < 4; ++from)
+        for (int to = 0; to < 4; ++to)
+        {
+            TortilleraEngine e;
+            e.prepare (48000);
+            auto x = tone (60, 0.5, 96000, 48000);
+            e.set ({ .character = from, .thresholdDb = -10, .ratio = 2 });
+            e.process (x.data(), nullptr, 48000);
+            e.set ({ .character = to, .thresholdDb = -30, .ratio = 10, .kneeDb = 20, .attack = 0.0001f, .release = 0.02f,
+                     .lowCutHz = 200, .autoGain = false, .makeupDb = 6, .mix = 0.5f });
+            e.process (x.data() + 48000, nullptr, 48000);
+            float bend = 0;
+            for (std::size_t i = 47000; i < 60000; ++i)
+                bend = std::max (bend, std::abs (x[i + 1] - 2.0f * x[i] + x[i - 1]));
+            CHECK (bend < 0.003f);
+        }
+}
+
+static void tortilleraIgnoresBlockSize()
+{
+    for (int character = 0; character < 4; ++character)
+    {
+        const auto play = [character] (int blockSize)
+        {
+            TortilleraEngine e;
+            e.prepare (44100);
+            auto l = hits (0.8, 44100), r = tone (300, 0.3, 44100, 44100);
+            for (int i = 0; i < 44100; i += blockSize)
+            {
+                e.set ({ .character = character, .thresholdDb = -30, .autoRelease = true, .lowCutHz = 80, .mix = 0.7f });
+                e.process (&l[(std::size_t) i], &r[(std::size_t) i], std::min (blockSize, 44100 - i));
+            }
+            l.insert (l.end(), r.begin(), r.end());
+            return l;
+        };
+        CHECK (play (1) == play (512) && play (1) == play (333));
+    }
+}
+
+static void tortilleraSurvivesExtremes()
+{
+    for (double sr : { 22050.0, 44100.0, 192000.0 })
+        for (int character = -1; character < 5; ++character)
+        {
+            TortilleraEngine e;
+            e.prepare (sr);
+            const auto total = (std::size_t) sr / 2;
+            std::vector<float> l (total), r (total);
+            // Silence stays silent, also with a lot of gain waiting.
+            e.set ({ .character = character, .thresholdDb = -60, .ratio = 20, .makeupDb = 24 });
+            e.process (l.data(), r.data(), (int) total);
+            CHECK (peak (l) == 0.0f && peak (r) == 0.0f);
+
+            for (std::size_t i = 0; i < total; ++i)
+                l[i] = r[i] = (i / 50) % 2 ? 1.0f : -1.0f;
+            l[100] = NAN;
+            r[200] = INFINITY;
+            l[300] = -INFINITY;
+            l[400] = 1.0e30f;
+            e.set ({ .character = character, .thresholdDb = -60, .ratio = 20, .kneeDb = 0, .attack = 0, .release = 0, .makeupDb = 0 });
+            e.process (l.data(), r.data(), (int) total);
+            CHECK (peak (l, total / 2) < 3.0f && peak (r, total / 2) < 3.0f && peak (l) < 1.0e5f && peak (r) < 1.0e5f);
+
+            for (int i = 0; i < 4; ++i)
+            {
+                std::fill (l.begin(), l.end(), 0.0f);
+                std::fill (r.begin(), r.end(), 0.0f);
+                e.process (l.data(), r.data(), (int) total);
+            }
+            CHECK (peak (l) < 1.0e-6f && peak (r) < 1.0e-6f && e.gainReduction() < 0.1f);
+        }
+}
+
+static void tortilleraDryIsUntouched()
+{
+    TortilleraEngine e;
+    e.prepare (48000);
+    e.set ({ .character = 3, .thresholdDb = -40, .mix = 0 });
+    const auto x = hits (0.8, 48000);
+    auto y = x;
+    e.process (y.data(), nullptr, 48000);
+    CHECK (x == y);
+}
+
+static void tortilleraTests()
+{
+    tortilleraFollowsTheCurve();
+    tortilleraKeepsTime();
+    tortilleraLeavesBassClean();
+    tortilleraLinksTheChannels();
+    tortilleraKeepsLoudness();
+    tortilleraDetectorIgnoresTheKick();
+    tortilleraMovesWithoutClicks();
+    tortilleraIgnoresBlockSize();
+    tortilleraSurvivesExtremes();
+    tortilleraDryIsUntouched();
+}
+
 int main()
 {
     comalCleanAtZeroHeat();
@@ -601,6 +873,7 @@ int main()
     machaCabinetsRollOff();
     machaGateOpensFastAndFadesOnce();
     machaSwitchesWithoutClicks();
+    tortilleraTests();
     std::printf (failures == 0 ? "All engine tests passed\n" : "%d checks failed\n", failures);
     return failures == 0 ? 0 : 1;
 }
