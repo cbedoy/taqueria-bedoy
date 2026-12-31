@@ -26,4 +26,5 @@ validate aumu Trmp Trompo || failed=1
 validate aumi Milp Milpa || failed=1
 validate aufx Mcha Macha || failed=1
 validate aufx Trtl Tortillera || failed=1
+validate aumu Mlcj Molcajete || failed=1
 exit $failed

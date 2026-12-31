@@ -1,6 +1,7 @@
 #include "comal/ComalEngine.h"
 #include "macha/MachaEngine.h"
 #include "milpa/MilpaEngine.h"
+#include "molcajete/MolcajeteEngine.h"
 #include "tortillera/TortilleraEngine.h"
 #include "trompo/TrompoEngine.h"
 
@@ -847,6 +848,361 @@ static void tortilleraTests()
     tortilleraDryIsUntouched();
 }
 
+// --- Molcajete
+
+struct DrumHit { long time; int note; float velocity; };
+struct DrumTake { std::vector<float> left, right; std::vector<DrumHit> hits; };
+
+// Plays a groove for some bars of 4/4 from a given beat, in blocks of the given size.
+static DrumTake playMolcajete (const MolcajeteSettings& s, int blockSize, double sampleRate, double bpm, int bars, double startBeat = 0.0)
+{
+    MolcajeteEngine e;
+    e.set (s);
+    e.prepare (sampleRate);
+    DrumTake take;
+    const long total = std::lround (bars * 240.0 / bpm * sampleRate);
+    take.left.resize ((std::size_t) total);
+    take.right.resize ((std::size_t) total);
+    for (long pos = 0; pos < total; pos += blockSize)
+    {
+        e.setTransport ({ .playing = true, .beat = startBeat + (double) pos * bpm / (60.0 * sampleRate), .bpm = bpm });
+        const int n = (int) std::min<long> (blockSize, total - pos);
+        e.render (take.left.data() + pos, take.right.data() + pos, n,
+                  [&] (int, int note, float velocity) { take.hits.push_back ({ pos, note, velocity }); });
+    }
+    return take;
+}
+
+static double energyOf (const std::vector<float>& x, std::size_t from, std::size_t to)
+{
+    double sum = 0.0;
+    for (std::size_t i = from; i < std::min (to, x.size()); ++i)
+        sum += (double) x[i] * x[i];
+    return sum;
+}
+
+// One hit, dry and without the drum bus.
+static std::vector<float> hitMolcajete (int kit, int note, float velocity, double sampleRate = 48000.0)
+{
+    MolcajeteSettings s;
+    s.kit = kit;
+    s.drive = s.glue = s.room = 0.0f;
+    MolcajeteEngine e;
+    e.set (s);
+    e.prepare (sampleRate);
+    e.noteOn (note, velocity);
+    std::vector<float> l ((std::size_t) sampleRate), r (l.size());
+    e.render (l.data(), r.data(), (int) l.size());
+    for (std::size_t i = 0; i < l.size(); ++i)
+        l[i] = 0.5f * (l[i] + r[i]);
+    return l;
+}
+
+// Share of the energy that is above a frequency, as a cheap measure of brightness.
+static double brightness (const std::vector<float>& x, float hz, double sampleRate = 48000.0)
+{
+    OnePole a, b;
+    a.prepare (sampleRate);
+    b.prepare (sampleRate);
+    a.setCutoff (hz);
+    b.setCutoff (hz);
+    double high = 0.0;
+    for (float v : x)
+    {
+        const float h = b.highpass (a.highpass (v));
+        high += (double) h * h;
+    }
+    return high / energyOf (x, 0, x.size());
+}
+
+static void molcajeteEveryNoteSoundsAndDecays()
+{
+    for (double sr : { 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 })
+        for (int kit = 0; kit < molcajete::numKits; kit += (sr == 48000.0 ? 1 : 3))
+        {
+            MolcajeteSettings s;
+            s.kit = kit;
+            MolcajeteEngine e;
+            e.set (s);
+            e.prepare (sr);
+            std::vector<float> l ((std::size_t) (0.25 * sr)), r (l.size());
+            for (int note = 0; note < 128; ++note)
+            {
+                e.reset();
+                const bool known = note >= 35 && note <= 59 && note != 58;
+                CHECK ((e.noteOn (note, 0.9f) >= 0) == known);
+                e.render (l.data(), r.data(), (int) l.size());
+                CHECK (known ? peak (l) > 0.05f && peak (l) < 1.0f : peak (l) == 0.0f);
+            }
+            for (int note = 35; note < 60; ++note)
+                e.noteOn (note, 1.0f);
+            for (int i = 0; i < 40; ++i)
+                e.render (l.data(), r.data(), (int) l.size());
+            CHECK (e.activeVoices() == 0);
+            CHECK (peak (l) < 1.0e-4f && peak (r) < 1.0e-4f);
+        }
+}
+
+static void molcajeteSurvivesExtremes()
+{
+    for (double sr : { 44100.0, 96000.0 })
+        for (int kit = 0; kit < molcajete::numKits; ++kit)
+        {
+            MolcajeteSettings s { .kit = kit, .tune = 12, .snap = 1, .decay = 1, .drive = 1, .glue = 1, .room = 1,
+                                  .levelsDb = { 6, 6, 6, 6, 6 }, .outputDb = 0,
+                                  .groove = { 4, 2, 1, 1, 1, 1 } };
+            MolcajeteEngine e;
+            e.set (s);
+            e.prepare (sr);
+            std::vector<float> l ((std::size_t) sr / 4), r (l.size());
+            for (int i = 0; i < 8; ++i)
+            {
+                e.setTransport ({ .playing = true, .beat = 4.0 * i, .bpm = 999.0 });
+                for (int note = 0; note < 128; ++note)
+                    e.noteOn (note, note % 7 == 0 ? NAN : 1.0f);
+                e.render (l.data(), r.data(), (int) l.size());
+                CHECK (peak (l) <= 1.0f && peak (r) <= 1.0f);
+            }
+        }
+}
+
+static void molcajeteChokesHats()
+{
+    const auto tail = [] (int choker)
+    {
+        MolcajeteSettings s;
+        s.room = 0.0f;
+        MolcajeteEngine e;
+        e.set (s);
+        e.prepare (48000);
+        std::vector<float> l (4800), r (4800);
+        e.noteOn (46, 1.0f);
+        e.render (l.data(), r.data(), 4800);
+        if (choker > 0)
+            e.noteOn (choker, 0.05f);
+        for (int i = 0; i < 2; ++i)
+            e.render (l.data(), r.data(), 4800);
+        return energyOf (l, 0, l.size());
+    };
+    CHECK (tail (0) > 1.0e-3);
+    CHECK (tail (42) < 0.01 * tail (0));
+    CHECK (tail (44) < 0.01 * tail (0));
+    CHECK (tail (36) > 0.5 * tail (0)); // the kick leaves them ringing
+}
+
+static void molcajeteVelocityAndRepetition()
+{
+    for (int note : { 36, 38, 41, 42, 49, 51 })
+    {
+        const auto soft = hitMolcajete (0, note, 0.3f), hard = hitMolcajete (0, note, 1.0f);
+        CHECK (peak (hard) > 2.0f * peak (soft));
+        CHECK (brightness (hard, 2000) > 1.1 * brightness (soft, 2000));
+    }
+    // Two equal hits in a row are close in level but not the same sound.
+    MolcajeteEngine e;
+    e.prepare (48000);
+    std::vector<float> a (12000), b (12000), r (12000);
+    e.noteOn (36, 0.9f);
+    e.render (a.data(), r.data(), 12000);
+    e.noteOn (36, 0.9f);
+    e.render (b.data(), r.data(), 12000);
+    float difference = 0.0f;
+    for (std::size_t i = 0; i < a.size(); ++i)
+        difference = std::max (difference, std::abs (a[i] - b[i]));
+    CHECK (difference > 0.01f);
+    CHECK (std::abs (peak (a) / peak (b) - 1.0f) < 0.15f);
+}
+
+static void molcajeteKitsHaveCharacter()
+{
+    enum { metalcore, punk, alternative, classic, hardcore, postRock };
+    // Metalcore: the clickiest kick and the brightest snare of the rock kits.
+    for (int other : { punk, alternative, classic, postRock })
+    {
+        CHECK (brightness (hitMolcajete (metalcore, 36, 0.95f), 2500) > 1.5 * brightness (hitMolcajete (other, 36, 0.95f), 2500));
+        CHECK (brightness (hitMolcajete (metalcore, 38, 0.95f), 2500) > brightness (hitMolcajete (other, 38, 0.95f), 2500));
+    }
+    // Room and length: punk is dry and short, alternative longer, post-rock the longest.
+    const auto tail = [] (int kit)
+    {
+        MolcajeteEngine e;
+        e.set ({ .kit = kit });
+        e.prepare (48000);
+        e.noteOn (38, 0.95f);
+        std::vector<float> l (48000), r (48000);
+        e.render (l.data(), r.data(), 48000);
+        return energyOf (l, 12000, 48000) / energyOf (l, 0, 48000);
+    };
+    CHECK (tail (alternative) > 3.0 * tail (punk));
+    CHECK (tail (postRock) > 2.0 * tail (alternative));
+}
+
+static void molcajeteGroovesAreValid()
+{
+    const auto isHand = [] (int note) { return note != 36 && note != 44; };
+    const auto check = [&] (const molcajete::Lanes& lanes, int stepsPerBeat, bool wholeBars)
+    {
+        std::size_t length = 0, hits = 0;
+        for (const auto& lane : lanes)
+            length = std::max (length, lane.steps.size());
+        CHECK (length > 0 && length % (std::size_t) (wholeBars ? 4 * stepsPerBeat : stepsPerBeat) == 0);
+        for (std::size_t step = 0; step < length; ++step)
+        {
+            int hands = 0;
+            for (const auto& lane : lanes)
+            {
+                if (lane.steps.empty())
+                    continue;
+                CHECK (molcajete::groupOf (lane.note) >= 0);
+                CHECK (length % lane.steps.size() == 0);
+                CHECK (wholeBars || lane.steps.size() == length);
+                const char c = lane.steps[step % lane.steps.size()];
+                CHECK (std::string_view (".xXgo").find (c) != std::string_view::npos);
+                hits += c != '.';
+                hands += c != '.' && isHand (lane.note);
+            }
+            CHECK (hands <= 2); // a drummer could play it
+        }
+        CHECK (hits > 0);
+    };
+    for (const auto& groove : molcajete::grooves)
+    {
+        const int before = failures;
+        check (groove.lanes, groove.stepsPerBeat, true);
+        CHECK (std::any_of (std::begin (molcajete::fills), std::end (molcajete::fills), [&] (const auto& f) { return f.style == groove.fills; }));
+        if (failures != before)
+            std::printf ("     in groove %s\n", groove.name);
+    }
+    for (const auto& fill : molcajete::fills)
+        check (fill.lanes, fill.stepsPerBeat, false);
+}
+
+static void molcajeteIgnoresBlockSize()
+{
+    for (int groove = 1; groove <= molcajete::numGrooves; groove += 3)
+    {
+        MolcajeteSettings s;
+        s.groove = { groove, 2, 0.8f, 1.0f, 0.4f, 1.0f };
+        const auto a = playMolcajete (s, 64, 48000, 163.7, 4);
+        for (int blockSize : { 1, 441, 4096 })
+        {
+            const auto b = playMolcajete (s, blockSize, 48000, 163.7, 4);
+            CHECK (a.hits.size() == b.hits.size() && a.hits.size() > 16);
+            float difference = 0.0f;
+            for (std::size_t i = 0; i < a.left.size(); ++i)
+                difference = std::max (difference, std::abs (a.left[i] - b.left[i]));
+            CHECK (difference < 1.0e-6f);
+        }
+    }
+}
+
+static void molcajeteKeepsTime()
+{
+    // Without swing or humanize, every hit of a D-beat falls on its step.
+    MolcajeteSettings s;
+    int dBeat = 0;
+    for (int i = 0; i < molcajete::numGrooves; ++i)
+        if (std::string_view (molcajete::grooves[i].name) == "Punk: D-Beat")
+            dBeat = i + 1;
+    s.groove = { dBeat, 0, 0.7f, 0.0f, 0.0f, 0.0f };
+    std::vector<long> kicks;
+    for (const auto& hit : playMolcajete (s, 1, 48000, 120, 2).hits)
+        if (hit.note == 36)
+            kicks.push_back (hit.time);
+    CHECK ((kicks == std::vector<long> { 0, 36000, 60000, 96000, 132000, 156000 }));
+
+    // Fills end the phrase and a crash follows. Starting later plays the same thing.
+    s.groove.fillEvery = 2;
+    const auto whole = playMolcajete (s, 480, 48000, 120, 4);
+    const auto late = playMolcajete (s, 480, 48000, 120, 2, 8.0);
+    std::vector<DrumHit> second;
+    int crashes = 0;
+    for (const auto& hit : whole.hits)
+    {
+        crashes += hit.note == 49;
+        if (hit.time >= 2 * 96000)
+            second.push_back (hit);
+    }
+    CHECK (crashes == 2);
+    CHECK (second.size() == late.hits.size());
+    for (std::size_t i = 0; i < std::min (second.size(), late.hits.size()); ++i)
+        CHECK (second[i].note == late.hits[i].note && second[i].time - 2 * 96000 == late.hits[i].time && second[i].velocity == late.hits[i].velocity);
+
+    // Bars of 7/8 restart the pattern at each bar line: a kick at the start of all of them.
+    s.groove.fillEvery = 0;
+    MolcajeteEngine e;
+    e.set (s);
+    e.prepare (48000);
+    std::vector<float> l (84000), r (84000);
+    int first = 0;
+    for (int bar = 0; bar < 4; ++bar)
+    {
+        e.setTransport ({ true, 3.5 * bar, 120.0, 3.5 * bar, 3.5 });
+        bool started = false;
+        e.render (l.data(), r.data(), 1, [&] (int, int note, float) { started = started || note == 36; });
+        e.render (l.data(), r.data(), 83999);
+        first += started;
+    }
+    CHECK (first == 4);
+}
+
+static void molcajeteComplexityAndOff()
+{
+    MolcajeteSettings s;
+    std::size_t last = 0;
+    for (float complexity : { 0.0f, 0.4f, 1.0f })
+    {
+        std::size_t hits = 0;
+        for (int groove = 1; groove <= molcajete::numGrooves; ++groove)
+        {
+            s.groove = { groove, 0, 0.7f, complexity, 0.0f, 0.0f };
+            hits += playMolcajete (s, 512, 22050, 200, 2).hits.size();
+        }
+        CHECK (hits > last);
+        last = hits;
+    }
+    s.groove = {};
+    const auto silent = playMolcajete (s, 512, 48000, 120, 4);
+    CHECK (silent.hits.empty() && peak (silent.left) == 0.0f && peak (silent.right) == 0.0f);
+}
+
+static void molcajeteFollowsJumps()
+{
+    MolcajeteSettings s;
+    s.groove = { 3, 4, 1.0f, 1.0f, 0.0f, 0.5f };
+    MolcajeteEngine e;
+    e.set (s);
+    e.prepare (48000);
+    std::vector<float> l (512), r (512);
+    // A loop of one beat that wraps between blocks plays the same number of hits every time.
+    std::size_t firstPass = 0;
+    for (int pass = 0; pass < 6; ++pass)
+    {
+        std::size_t hits = 0;
+        for (int block = 0; block < 47; ++block)
+        {
+            e.setTransport ({ .playing = true, .beat = 8.0 + block * 512 * 120.0 / (60.0 * 48000.0), .bpm = 120.0 });
+            e.render (l.data(), r.data(), 512, [&] (int, int, float) { ++hits; });
+        }
+        if (pass == 0)
+            firstPass = hits;
+        CHECK (hits == firstPass && hits > 0);
+    }
+    for (double beat : { 100.0, -3.0, 0.0, 0.0, 7.3 })
+    {
+        e.setTransport ({ .playing = true, .beat = beat, .bpm = 120.0 });
+        e.render (l.data(), r.data(), 512);
+        CHECK (peak (l) <= 1.0f);
+    }
+    // Stopping plays nothing new, and what rings dies away.
+    for (int i = 0; i < 48000 * 10 / 512; ++i)
+    {
+        e.setTransport ({ .playing = false, .beat = 7.3, .bpm = 120.0 });
+        e.render (l.data(), r.data(), 512, [] (int, int, float) { CHECK (false); });
+    }
+    CHECK (e.activeVoices() == 0 && peak (l) < 1.0e-4f);
+}
+
 int main()
 {
     comalCleanAtZeroHeat();
@@ -874,6 +1230,16 @@ int main()
     machaGateOpensFastAndFadesOnce();
     machaSwitchesWithoutClicks();
     tortilleraTests();
+    molcajeteEveryNoteSoundsAndDecays();
+    molcajeteSurvivesExtremes();
+    molcajeteChokesHats();
+    molcajeteVelocityAndRepetition();
+    molcajeteKitsHaveCharacter();
+    molcajeteGroovesAreValid();
+    molcajeteIgnoresBlockSize();
+    molcajeteKeepsTime();
+    molcajeteComplexityAndOff();
+    molcajeteFollowsJumps();
     std::printf (failures == 0 ? "All engine tests passed\n" : "%d checks failed\n", failures);
     return failures == 0 ? 0 : 1;
 }
