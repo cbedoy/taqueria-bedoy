@@ -2,7 +2,6 @@
   "name": "Milpa",
   "slug": "milpa",
   "description": "Generative MIDI sequencer with three Euclidean lanes",
-  "version": "0.1.0",
   "kind": "Generator",
   "parameters": [
     {

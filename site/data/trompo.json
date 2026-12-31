@@ -2,7 +2,6 @@
   "name": "Trompo",
   "slug": "trompo",
   "description": "Synthesizer with orbiting oscillators",
-  "version": "0.1.0",
   "kind": "Instrument",
   "parameters": [
     {

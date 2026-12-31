@@ -57,7 +57,9 @@
   .install { background: var(--yellow); color: var(--ink); }
   .install h2 { font-size: clamp(2rem, 5.5vw, 3.4rem); margin-bottom: 24px; }
   .install p { max-width: 62ch; }
-  .install .columns h2 { font: 700 1.05rem/1.4 Figtree, system-ui, sans-serif; margin: 0 0 8px; }
+  .download { display: inline-block; background: var(--ink); color: var(--yellow); font-weight: 700; font-size: 1.15rem; padding: 14px 24px; border-radius: 10px; text-decoration: none; }
+  .download:hover { background: var(--pink); color: #fff; }
+  .install :focus-visible { outline-color: var(--ink); }
   .install h3 { color: inherit; margin-top: 0; }
   pre { background: var(--ink); color: #fff; padding: 18px 20px; border-radius: 10px; overflow-x: auto; line-height: 1.7; }
   footer { padding: 48px 0 56px; }
@@ -79,7 +81,9 @@
   <h2>Take them home</h2>
   <div class="columns">
     <div>
-      <p>For macOS 12 or later. Logic Pro uses the Audio Unit version; Ableton Live, Cubase and Reaper can use the VST3.</p>
+      <p><a class="download" href="https://github.com/cbedoy/taqueria-bedoy/releases/latest/download/taqueria-bedoy-macos.zip">Download for Mac</a></p>
+      <p>For macOS 12 or later, on Apple silicon or Intel. Logic Pro uses the Audio Unit version; Ableton Live, Cubase and Reaper can use the VST3.</p>
+      <p>The plugins are not notarized by Apple, so macOS blocks them until you allow them. The steps are in <code>INSTALL.txt</code>, inside the download. If you build them yourself, you can skip that:</p>
 <pre><code>xcode-select --install
 brew install cmake ninja
 git clone https://github.com/cbedoy/taqueria-bedoy.git
@@ -87,7 +91,11 @@ cd taqueria-bedoy
 scripts/install.sh</code></pre>
       <p>Free and open source under the <a href="https://www.gnu.org/licenses/agpl-3.0.html">GNU AGPLv3</a>. <a href="https://github.com/cbedoy/taqueria-bedoy">See the code on GitHub</a>.</p>
     </div>
-    <div><h3>What’s new</h3>{{changelog}}</div>
+    <div>
+      <h3>What’s new</h3>
+      <div id="news"></div>
+      <p><a href="https://github.com/cbedoy/taqueria-bedoy/releases">All releases</a></p>
+    </div>
   </div>
 </div></section>
 </main>
@@ -95,5 +103,21 @@ scripts/install.sh</code></pre>
   <p class="signature">Made by 🌮 Bedoy</p>
   <p>Carlos Cervantes Bedoy · <a href="https://github.com/cbedoy">GitHub</a> · <a href="https://www.linkedin.com/in/carlos-cervantes-bedoy-34248187">LinkedIn</a></p>
 </div></footer>
+<script>
+  // The latest release's notes, straight from GitHub. The link below them works without this.
+  fetch('https://api.github.com/repos/cbedoy/taqueria-bedoy/releases/latest')
+    .then((r) => (r.ok ? r.json() : Promise.reject()))
+    .then(({ tag_name, published_at, body }) => {
+      const news = document.getElementById('news');
+      const add = (parent, tag, text) => parent.appendChild(Object.assign(document.createElement(tag), { textContent: text }));
+      add(news, 'p', `${tag_name}, ${new Date(published_at).toLocaleDateString('en', { dateStyle: 'long' })}`);
+      let list;
+      for (const line of body.split('### Install')[0].split(/\r?\n/)) {
+        if (line.startsWith('### ')) { add(news, 'strong', line.slice(4)); list = add(news, 'ul', ''); }
+        else if (line.startsWith('- ') && list) add(list, 'li', line.slice(2));
+      }
+    })
+    .catch(() => {});
+</script>
 </body>
 </html>

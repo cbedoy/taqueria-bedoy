@@ -27,8 +27,6 @@ const plugins = await Promise.all(
 );
 plugins.sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind) || a.name.localeCompare(b.name));
 
-const changelog = marked.parse((await readFile(new URL('CHANGELOG.md', repo), 'utf8')).replace(/^# .*\n/, ''));
-
 const range = (p) => {
   if (p.choices) return p.choices.map(escape).join(', ');
   if (p.min === undefined) return 'On or off';
@@ -69,8 +67,7 @@ const html = (await readFile(new URL('template.html', here), 'utf8'))
       .map((p) => `<li><a href="#${p.slug}"><strong>${escape(p.name)}</strong><span>${escape(p.description)}</span></a></li>`)
       .join(''),
   )
-  .replace('{{plugins}}', () => plugins.map(section).join(''))
-  .replace('{{changelog}}', () => changelog);
+  .replace('{{plugins}}', () => plugins.map(section).join(''));
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
