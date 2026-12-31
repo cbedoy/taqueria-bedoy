@@ -1,0 +1,214 @@
+{
+  "name": "Molcajete",
+  "slug": "molcajete",
+  "description": "Rock drum kit with built-in grooves",
+  "kind": "Instrument",
+  "parameters": [
+    {
+      "id": "kit",
+      "name": "Kit",
+      "default": "Metalcore",
+      "choices": [
+        "Metalcore",
+        "Punk Rock",
+        "Alternative Rock",
+        "Classic Rock",
+        "Hardcore",
+        "Post-Rock",
+        "Garage Rock",
+        "Electronic"
+      ]
+    },
+    {
+      "id": "tune",
+      "name": "Tune",
+      "default": "0",
+      "min": "-12",
+      "max": "12"
+    },
+    {
+      "id": "snap",
+      "name": "Snap",
+      "default": "50 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "decay",
+      "name": "Decay",
+      "default": "50 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "drive",
+      "name": "Drive",
+      "default": "50 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "glue",
+      "name": "Glue",
+      "default": "50 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "room",
+      "name": "Room",
+      "default": "50 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "groove",
+      "name": "Groove",
+      "default": "Metalcore: Breakdown",
+      "choices": [
+        "Off",
+        "Metalcore: Breakdown",
+        "Metalcore: Syncopated Breakdown",
+        "Metalcore: Double Kick",
+        "Metalcore: Blast Beat",
+        "Metalcore: Half-Time",
+        "Metalcore: Gallop",
+        "Punk: Two and Four",
+        "Punk: D-Beat",
+        "Punk: Skank Beat",
+        "Punk: Downstrokes",
+        "Punk: Floor Tom Charge",
+        "Punk: Sing-Along",
+        "Alternative: Driving Eighths",
+        "Alternative: Loud Chorus",
+        "Alternative: Tom Groove",
+        "Alternative: Quiet Verse",
+        "Alternative: Dance Rock",
+        "Alternative: Sixteenth Hats",
+        "Classic Rock: Backbeat",
+        "Classic Rock: Shuffle",
+        "Classic Rock: Half-Time Shuffle",
+        "Classic Rock: Cowbell Stomp",
+        "Hardcore: Two-Step",
+        "Hardcore: Mosh Part",
+        "Hardcore: Charge",
+        "Post-Rock: Slow Build",
+        "Post-Rock: Crescendo",
+        "Post-Rock: Glacier",
+        "Garage Rock: Stomp",
+        "Garage Rock: Tambourine Shake",
+        "Electronic: Four on the Floor",
+        "Electronic: Broken Machine"
+      ]
+    },
+    {
+      "id": "fills",
+      "name": "Fills",
+      "default": "8 Bars",
+      "choices": [
+        "Off",
+        "2 Bars",
+        "4 Bars",
+        "8 Bars",
+        "16 Bars"
+      ]
+    },
+    {
+      "id": "intensity",
+      "name": "Intensity",
+      "default": "70 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "complexity",
+      "name": "Complexity",
+      "default": "50 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "swing",
+      "name": "Swing",
+      "default": "0 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "humanize",
+      "name": "Humanize",
+      "default": "30 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "kick",
+      "name": "Kick Level",
+      "default": "0.0 dB",
+      "min": "-36.0 dB",
+      "max": "6.0 dB"
+    },
+    {
+      "id": "snare",
+      "name": "Snare Level",
+      "default": "0.0 dB",
+      "min": "-36.0 dB",
+      "max": "6.0 dB"
+    },
+    {
+      "id": "hats",
+      "name": "Hats Level",
+      "default": "0.0 dB",
+      "min": "-36.0 dB",
+      "max": "6.0 dB"
+    },
+    {
+      "id": "toms",
+      "name": "Toms Level",
+      "default": "0.0 dB",
+      "min": "-36.0 dB",
+      "max": "6.0 dB"
+    },
+    {
+      "id": "cymbals",
+      "name": "Cymbals Level",
+      "default": "0.0 dB",
+      "min": "-36.0 dB",
+      "max": "6.0 dB"
+    },
+    {
+      "id": "output",
+      "name": "Output",
+      "default": "-3.0 dB",
+      "min": "-36.0 dB",
+      "max": "0.0 dB"
+    },
+    {
+      "id": "appPlay",
+      "name": "App Play (standalone only)",
+      "default": "Off"
+    },
+    {
+      "id": "appTempo",
+      "name": "App Tempo (standalone only)",
+      "default": "130",
+      "min": "60",
+      "max": "240"
+    }
+  ],
+  "presets": [
+    "Default",
+    "Volcanic Breakdown",
+    "Double Habanero",
+    "Three-Chord Taco",
+    "D-Beat Dungeon",
+    "Flannel and Lime",
+    "Stadium Esquites",
+    "Grandpa's Vinyl",
+    "Knuckle Torta",
+    "Fog Over Popocatepetl",
+    "Garage Guacamole",
+    "Robot Taquero",
+    "Bring Your Own Beat"
+  ]
+}
