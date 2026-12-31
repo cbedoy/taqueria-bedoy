@@ -11,6 +11,7 @@ const colors = {
   comal: ['#1b1817', '#ff9a5c'],
   trompo: ['#3d1217', '#ffc93c'],
   milpa: ['#12291f', '#ffd65a'],
+  mole: ['#33201b', '#6fa6e8'],
 };
 const kinds = ['Effect', 'Instrument', 'Generator'];
 

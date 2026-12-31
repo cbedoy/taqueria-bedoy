@@ -7,8 +7,8 @@ TAQUERIA BEDOY - INSTALL ON MACOS
 4. These plugins are not notarized by Apple, so macOS blocks downloaded copies.
    If you trust this download, open Terminal and allow them:
 
-   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/{Comal,Trompo,Milpa}.component
-   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/{Comal,Trompo,Milpa}.vst3
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/{Comal,Trompo,Milpa,Mole}.component
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/{Comal,Trompo,Milpa,Mole}.vst3
 
 5. Open your DAW. The plugins are listed under "Bedoy".
 

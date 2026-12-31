@@ -1,0 +1,194 @@
+{
+  "name": "Mole",
+  "slug": "mole",
+  "description": "Chord progression generator that plays other instruments",
+  "kind": "Generator",
+  "parameters": [
+    {
+      "id": "root",
+      "name": "Root",
+      "default": "C",
+      "choices": [
+        "C",
+        "C#",
+        "D",
+        "D#",
+        "E",
+        "F",
+        "F#",
+        "G",
+        "G#",
+        "A",
+        "A#",
+        "B"
+      ]
+    },
+    {
+      "id": "scale",
+      "name": "Scale",
+      "default": "From Style",
+      "choices": [
+        "From Style",
+        "Major",
+        "Minor",
+        "Dorian",
+        "Phrygian",
+        "Lydian",
+        "Mixolydian",
+        "Harmonic Minor"
+      ]
+    },
+    {
+      "id": "style",
+      "name": "Style",
+      "default": "Alternative Rock",
+      "choices": [
+        "Metalcore",
+        "Punk Rock",
+        "Alternative Rock",
+        "Classic Rock",
+        "Hardcore",
+        "Post-Rock",
+        "Latin",
+        "Ballad"
+      ]
+    },
+    {
+      "id": "progression",
+      "name": "Progression",
+      "default": "1",
+      "choices": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "Seed"
+      ]
+    },
+    {
+      "id": "bars",
+      "name": "Bars per Chord",
+      "default": "1",
+      "choices": [
+        "1/2",
+        "1",
+        "2",
+        "4"
+      ]
+    },
+    {
+      "id": "chords",
+      "name": "Chords",
+      "default": "From Style",
+      "choices": [
+        "From Style",
+        "Power Chords",
+        "Triads",
+        "Sus 2",
+        "Sus 4",
+        "Add 9",
+        "Sevenths",
+        "Ninths"
+      ]
+    },
+    {
+      "id": "voicing",
+      "name": "Voicing",
+      "default": "Smooth",
+      "choices": [
+        "Smooth",
+        "Smooth + Bass",
+        "Open",
+        "Root Position"
+      ]
+    },
+    {
+      "id": "octave",
+      "name": "Octave",
+      "default": "0",
+      "min": "-1",
+      "max": "2"
+    },
+    {
+      "id": "rhythm",
+      "name": "Rhythm",
+      "default": "From Style",
+      "choices": [
+        "From Style",
+        "Sustained",
+        "Quarters",
+        "Eighths",
+        "Campfire Strum",
+        "Stabs",
+        "Offbeats",
+        "Syncopated",
+        "Gallop",
+        "Breakdown",
+        "Clave",
+        "Arpeggio Up",
+        "Arpeggio Up-Down",
+        "Arpeggio 1/16",
+        "Broken Chords"
+      ]
+    },
+    {
+      "id": "strum",
+      "name": "Strum",
+      "default": "12 ms",
+      "min": "0 ms",
+      "max": "120 ms"
+    },
+    {
+      "id": "gate",
+      "name": "Gate",
+      "default": "90 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "humanize",
+      "name": "Humanize",
+      "default": "20 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "seed",
+      "name": "Seed",
+      "default": "1",
+      "min": "1",
+      "max": "999"
+    },
+    {
+      "id": "variation",
+      "name": "Variation",
+      "default": "10 %",
+      "min": "0 %",
+      "max": "100 %"
+    },
+    {
+      "id": "keys",
+      "name": "Keys",
+      "default": "Pass Through",
+      "choices": [
+        "Pass Through",
+        "Transpose",
+        "Trigger Chords"
+      ]
+    }
+  ],
+  "presets": [
+    "Default",
+    "Black Mole Breakdown",
+    "Three Chords, Extra Salsa",
+    "Garage in Puebla",
+    "Twelve-Bar Cazuela",
+    "Pit Sauce",
+    "Slow Simmer",
+    "Grandma's Bolero",
+    "Candles on the Table",
+    "Secret Recipe"
+  ]
+}
