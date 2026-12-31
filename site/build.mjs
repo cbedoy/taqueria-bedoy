@@ -12,6 +12,7 @@ const colors = {
   trompo: ['#3d1217', '#ffc93c'],
   milpa: ['#12291f', '#ffd65a'],
   macha: ['#231a2c', '#ff7d8c'],
+  pozole: ['#6b2a1e', '#ffe3b8'],
 };
 const kinds = ['Effect', 'Instrument', 'Generator'];
 
